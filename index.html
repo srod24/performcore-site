@@ -331,6 +331,15 @@ html.pc-chat-open .sticky,html.pc-typing .sticky{transform:translateY(115%);poin
   .topcall{padding:0 8px;font-size:12.5px}
   .lang button{padding:0 4px;min-width:24px}
 }
+/* 320px fixes: the video frame (16:9 with min-height 190px forced ~338px wide), service rows, benefit cards and sticky bar could not shrink below their content width */
+.vid .ph.v,.vid .ph.v video{max-width:100%}
+@media (max-width:359px){
+  .vid .ph.v{min-height:0}
+  .svc a{grid-template-columns:84px minmax(0,1fr) auto;gap:10px}
+  .ben{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sticky{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sticky .btn{min-width:0;padding:0 6px;font-size:14px}
+}
 </style>
 
 </head>
