@@ -458,17 +458,17 @@
         case "all": return es ? "La cerámica empieza en " + c.sedan + " para un sedán o coupé, " + c.suv + " para una SUV o pickup y " + c.large + " para una SUV grande o van. Las dos ventanas de enfrente en cerámica empiezan en " + c.fronts + "."
                               : "Ceramic starts at " + c.sedan + " for a sedan or coupe, " + c.suv + " for an SUV or pickup, and " + c.large + " for a large SUV or van. Ceramic on the two front windows starts at " + c.fronts + ".";
         case "windshield": return es ? "El parabrisas completo en cerámica empieza en " + c.windshield + "." : "Ceramic on a full windshield starts at " + c.windshield + ".";
-        case "windshieldTruck": return es ? "El parabrisas completo en cerámica de una camioneta de tamaño completo cuesta entre " + c.windshieldTruckLow + " y " + c.windshieldTruckHigh + "."
-                                          : "Ceramic on a full-size truck windshield runs " + c.windshieldTruckLow + " to " + c.windshieldTruckHigh + ".";
-        case "windshieldAll": return es ? "El parabrisas completo en cerámica empieza en " + c.windshield + " en carros, SUV y camionetas pequeñas o medianas; en camionetas de tamaño completo cuesta entre " + c.windshieldTruckLow + " y " + c.windshieldTruckHigh + "."
-                                        : "Ceramic on a full windshield starts at " + c.windshield + " on cars, SUVs, and small or midsize trucks; full-size trucks run " + c.windshieldTruckLow + " to " + c.windshieldTruckHigh + ".";
+        case "windshieldTruck": return es ? "El parabrisas completo en cerámica de una camioneta de tamaño completo o de trabajo pesado cuesta entre " + c.windshieldTruckLow + " y " + c.windshieldTruckHigh + "."
+                                          : "Ceramic on a truck windshield (full-size or heavy-duty) runs " + c.windshieldTruckLow + " to " + c.windshieldTruckHigh + ".";
+        case "windshieldAll": return es ? "El parabrisas completo en cerámica empieza en " + c.windshield + " en carros, SUV y camionetas pequeñas o medianas; en camionetas de tamaño completo y de trabajo pesado cuesta entre " + c.windshieldTruckLow + " y " + c.windshieldTruckHigh + "."
+                                        : "Ceramic on a full windshield starts at " + c.windshield + " on cars, SUVs, and small or midsize trucks; full-size and heavy-duty trucks run " + c.windshieldTruckLow + " to " + c.windshieldTruckHigh + ".";
       }
       return "";
     }
     function ceramicListText() {
       var c = CER;
-      if (lang === "es") return "Precios de cerámica (desde): polarizado completo " + c.sedan + " sedán o coupé, " + c.premiumSedan + " sedán BMW, Mercedes, Audi o Lexus, " + c.suv + " SUV o pickup, " + c.large + " SUV grande o van, y desde " + c.luxury + " vehículos exóticos y de lujo. Las dos ventanas de enfrente en cerámica empiezan en " + c.fronts + " (" + c.luxuryFrontsLow + " a " + c.luxuryFrontsHigh + " en exóticos y de lujo). Parabrisas completo en cerámica desde " + c.windshield + " (" + c.windshieldTruckLow + " a " + c.windshieldTruckHigh + " en camionetas de tamaño completo). Sean confirma el precio exacto en una cotización gratis.";
-      return "Ceramic prices (starting at): full tint " + c.sedan + " sedan or coupe, " + c.premiumSedan + " BMW, Mercedes, Audi or Lexus sedan, " + c.suv + " SUV or pickup, " + c.large + " large SUV or van, and from " + c.luxury + " exotic and luxury vehicles. Ceramic on the two front windows starts at " + c.fronts + " (" + c.luxuryFrontsLow + " to " + c.luxuryFrontsHigh + " on exotic and luxury). Ceramic on a full windshield starts at " + c.windshield + " (" + c.windshieldTruckLow + " to " + c.windshieldTruckHigh + " on full-size trucks). Sean confirms the exact price on a free quote.";
+      if (lang === "es") return "Precios de cerámica (desde): polarizado completo " + c.sedan + " sedán o coupé, " + c.premiumSedan + " sedán BMW, Mercedes, Audi o Lexus, " + c.suv + " SUV o pickup, " + c.large + " SUV grande o van, y desde " + c.luxury + " vehículos exóticos y de lujo. Las dos ventanas de enfrente en cerámica empiezan en " + c.fronts + " (" + c.luxuryFrontsLow + " a " + c.luxuryFrontsHigh + " en exóticos y de lujo). Parabrisas completo en cerámica desde " + c.windshield + " (" + c.windshieldTruckLow + " a " + c.windshieldTruckHigh + " en camionetas de tamaño completo y de trabajo pesado). Sean confirma el precio exacto en una cotización gratis.";
+      return "Ceramic prices (starting at): full tint " + c.sedan + " sedan or coupe, " + c.premiumSedan + " BMW, Mercedes, Audi or Lexus sedan, " + c.suv + " SUV or pickup, " + c.large + " large SUV or van, and from " + c.luxury + " exotic and luxury vehicles. Ceramic on the two front windows starts at " + c.fronts + " (" + c.luxuryFrontsLow + " to " + c.luxuryFrontsHigh + " on exotic and luxury). Ceramic on a full windshield starts at " + c.windshield + " (" + c.windshieldTruckLow + " to " + c.windshieldTruckHigh + " on full-size and heavy-duty trucks). Sean confirms the exact price on a free quote.";
     }
     function ceramicLine(key) {
       var cp = ceramicPriceText(key || B.cerKey || "all");
@@ -483,9 +483,9 @@
       var truck = /\$175/.test(all), heavy = /\*\*\$200\*\*/.test(all), reg = /\*\*\$150\*\*/.test(all);
       var key = null;
       if (truck && heavy && reg) key = "windshieldAll";
-      else if (truck && !reg) key = "windshieldTruck";
+      else if ((truck || heavy) && !reg) key = "windshieldTruck"; // full-size and heavy-duty trucks: same ceramic band (Sean 5:02 PM)
       else if (reg && !truck && !heavy) key = "windshield";
-      if (!key) return r; // heavy-duty only: no ceramic number approved
+      if (!key) return r;
       var cp = ceramicPriceText(key);
       if (!cp) return r;
       B.facts.ceramicWs = 1;
