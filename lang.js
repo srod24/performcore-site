@@ -129,6 +129,7 @@
     "Two dogs looking out the same arched window from inside, with a clear view of the yard": "Dos perros mirando por la misma ventana en arco desde adentro, con una vista clara del jardín",
     "Two dogs sitting on the windowsill, looking out the arched window from inside at a bright, clear view of the palms and yard": "Dos perros sentados en el borde de la ventana, mirando por la ventana en arco desde adentro hacia una vista clara y luminosa de las palmeras y el jardín",
     "Front of a Naples-area home with reflective window film": "Frente de una casa en el área de Naples con película reflectiva en las ventanas",
+    "Home window tint": "Polarizado de ventanas de casa",
     "Close chat": "Cerrar el chat",
     "Ask by voice": "Preguntar por voz",
     "Your question": "Tu pregunta",
