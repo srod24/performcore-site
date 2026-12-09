@@ -409,10 +409,13 @@
     function autoPriceText() {
       var sc = B.scope;
       if (B.luxury && sc.indexOf("fronts") >= 0 && sc.indexOf("full") < 0) {
-        // Luxury front windows: no-number line, like the luxury windshield.
+        // Luxury front windows / 2-door: range from chat-kb.js (LUXURY_FRONTS). Leave low "" for the old no-number line.
         B.facts.auto = 1; B.facts.luxurySaid = 1;
-        return lang === "es" ? "En vehículos exóticos y de lujo, las ventanas de enfrente tienen un precio más alto; Sean te da el precio exacto en una cotización gratis."
-                             : "On exotic and luxury vehicles, the front windows are priced higher; Sean gives you the exact price on a free quote.";
+        var lf = K.LUXURY_FRONTS || {};
+        if (!lf.low || !lf.high) return lang === "es" ? "En vehículos exóticos y de lujo, las ventanas de enfrente tienen un precio más alto; Sean te da el precio exacto en una cotización gratis."
+                                                     : "On exotic and luxury vehicles, the front windows are priced higher; Sean gives you the exact price on a free quote.";
+        return lang === "es" ? "En vehículos exóticos y de lujo, las dos ventanas de enfrente cuestan entre " + lf.low + " y " + lf.high + ". Sean confirma el precio exacto en una cotización gratis."
+                             : "On exotic and luxury vehicles, the two front windows run " + lf.low + " to " + lf.high + ". Sean confirms the exact price on a free quote.";
       }
       if (B.luxury) { B.facts.auto = 1; B.facts.luxurySaid = 1; return luxuryText(); }
       if (sc.indexOf("removal") >= 0 || sc.indexOf("strip") >= 0) return null;

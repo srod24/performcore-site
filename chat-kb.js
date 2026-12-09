@@ -69,6 +69,8 @@
   // lowercase, no accents). Plain BMW, Mercedes, Audi and Lexus models are NOT on this list.
   // LUXURY_FROM: Sean 4:29 PM Dec 9: "From $450". Leave "" to say "priced higher" with no number.
   var LUXURY_FROM = "$450";
+  // ---------- EDIT ME: luxury two front windows / 2-door (Sean 4:41 PM Dec 9: "charge 195. to 225.") ----------
+  var LUXURY_FRONTS = { low: "$195", high: "$225" };
   var LUXURY = [
     "ferrari", "lamborghini", "lambo", "mclaren", "porsche", "bentley", "rolls[ -]?royce", "aston[ -]?martin",
     "maserati", "bugatti", "lotus", "koenigsegg", "pagani",
@@ -343,5 +345,5 @@
     }
   };
 
-  return { PHONE: PHONE, EMAIL: EMAIL, VEHICLES: VEHICLES, MAKES: MAKES, LUXURY: LUXURY, LUXURY_FROM: LUXURY_FROM, PREMIUM_SEDAN: PREMIUM_SEDAN, PREMIUM_MAKES: PREMIUM_MAKES, PREMIUM_LARGE: PREMIUM_LARGE, CLASSES: CLASSES, TYPOS: TYPOS, VOCAB: VOCAB, TOWNS: TOWNS, en: en, es: es };
+  return { PHONE: PHONE, EMAIL: EMAIL, VEHICLES: VEHICLES, MAKES: MAKES, LUXURY: LUXURY, LUXURY_FROM: LUXURY_FROM, LUXURY_FRONTS: LUXURY_FRONTS, PREMIUM_SEDAN: PREMIUM_SEDAN, PREMIUM_MAKES: PREMIUM_MAKES, PREMIUM_LARGE: PREMIUM_LARGE, CLASSES: CLASSES, TYPOS: TYPOS, VOCAB: VOCAB, TOWNS: TOWNS, en: en, es: es };
 });
