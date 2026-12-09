@@ -5,54 +5,17 @@
    is a quote from the team. Windshield answers never cite Florida tint rules.
    Works in the browser and in Node (for tests). No network calls. */
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory();
-  else root.PCBot = factory();
-})(typeof self !== "undefined" ? self : this, function () {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./chat-kb.js"), require("./chat-brain.js"));
+  else root.PCBot = factory(root.PCChatKB, root.PCChatBrain);
+})(typeof self !== "undefined" ? self : this, function (SH, Brain) {
   "use strict";
 
-  var PHONE = "(239) 296-9853";
-  var EMAIL = "hello@performcoregroup.com";
+  var PHONE = SH.PHONE;
+  var EMAIL = SH.EMAIL;
 
   // ---------- Knowledge base (facts only) ----------
-  var KB = {
-    greet: "",
-    about:
-      "PerformCore installs window film on **homes, commercial buildings and vehicles** in Naples and across **Collier and Lee counties**.\nFilm helps with heat, glare, UV fading and privacy, and you don't have to replace a single window.",
-    auto:
-      "Yes, cars, trucks and SUVs are one of our three divisions. We do precision-cut film that blocks UV, cuts glare and keeps your interior cooler, with a clean, factory-sharp look.\nJobs we do: **full vehicle, front doors, windshield strips and old-tint removal**, priced up front by vehicle size.",
-    res:
-      "Yes, residential is one of our three divisions: homes and new construction, for homeowners, builders and HOAs.\nWe measure on site and price **per square foot by the film you pick**. You can even mix films room by room if it makes sense.",
-    com:
-      "Yep. Offices, gyms and plazas, plus storefront glass. We schedule around your business hours, and the quote lists every window before we start.",
-    mar:
-      "Yes, we do marine too: **boat windshields and cabin glass**. We'll give you a free exact written quote for your boat.",
-    builder:
-      "We work with general contractors, builders, property managers and HOAs in Collier and Lee counties. Film goes in on your schedule, priced by square foot, with **one point of contact for the whole job**.",
-    heat:
-      "Yeah. Rooms that bake in the afternoon stay cooler, and the AC runs less. It also cuts glare and slows fading. Savings depend on the glass, so we measure before we promise a number.",
-    heat_auto:
-      "Yes. Our automotive film blocks UV, cuts glare and keeps your interior cooler, which matters a lot in the Florida sun.",
-    glare:
-      "Film cuts glare, so screens and TVs are easy to see even at 4 p.m. when the sun hits the glass. In a car it takes the squint out of driving.",
-    uv:
-      "Film blocks UV, so floors, furniture and art hold their color longer. That's one of the four main reasons people tint: heat, glare, UV fading and privacy.",
-    privacy:
-      "We have **daytime privacy films** for street-facing glass and storefronts. I'd rather not over-promise on night-time privacy here; tell us what you want to hide and we'll pick the right film on the quote.",
-    security:
-      "Security and shatter protection is something you can ask us about; it's one of the options on our quote form. I don't have film specs or ratings in front of me, so I won't promise specifics. The team can go over what's possible for your glass.",
-    process:
-      "We start with a site visit and measure, then a written quote before any film goes on. After the install we do a walkthrough with you.",
-    guarantee:
-      "Our promise: the most thorough window tint in Naples, guaranteed, or we redo it free.",
-    areaYes:
-      "We serve **Collier and Lee counties**, and we're based in Naples, FL.",
-    contact:
-      "Call **" + PHONE + "** or email " + EMAIL + ". Or give me your name and number here and the team will reach out.",
-    removal:
-      "Yes, old-tint removal is one of the jobs we do on vehicles. Bubbling, peeling or purple film can come off and be replaced. Tell us the vehicle and we'll quote it.",
-    freeQuote:
-      "Quotes are free. Tell us about the glass (home, building or vehicle) and we reply with next steps and a time to measure."
-  };
+  // Answer text lives in the shared knowledge file (chat-kb.js), used by both languages.
+  var KB = SH.en.kb;
 
   // Things the site does NOT say. We never guess.
   var DEFER = {
@@ -71,7 +34,7 @@
   function has(t, re) { return re.test(t); }
 
   var SVC = {
-    auto: /\b(car|cars|truck|trucks|suv|suvs|vehicle|vehicles|sedan|coupe|van|minivan|jeep|tesla|windshield|front doors?|doors|auto|automotive|toyota|ford|chevy|honda|bmw|mercedes|audi|lexus|dodge|ram|f-?150|mustang|corvette|camaro|rv|motorcycle|driving|drive|dashboard)\b/,
+    auto: /\b(car|cars|truck|trucks|suv|suvs|vehicle|vehicles|sedan|coupe|van|minivan|jeep|tesla|windshield|front doors?|auto|automotive|toyota|ford|chevy|honda|bmw|mercedes|audi|lexus|dodge|ram|f-?150|mustang|corvette|camaro|rv|motorcycle|driving|drive|dashboard)\b/,
     res: /\b(home|homes|house|houses|residential|condo|condos|apartment|villa|lanai|patio|sliding|bedroom|living room|kitchen|my windows|hoa|new construction|pool|garage door)\b/,
     mar: /\b(boat|boats|marine|yacht|yachts|vessel|pontoon|cabin cruiser)\b/,
     com: /\b(office|offices|commercial|storefront|store|shop|restaurant|gym|plaza|tenant|tenants|retail|business|building|salon|clinic|warehouse|property manager)\b/
@@ -136,8 +99,8 @@
   }
 
   // Full windshield prices only. These answers never cite Florida tint rules.
-  var WS_CONFIRM = "The final price is confirmed when you request a quote. Use the free quote form and we'll lock it in.";
-  var WS_UNLISTED = "The team will send a quote. Use the free quote form and we'll take it from there.";
+  var WS_CONFIRM = SH.en.ws.confirm;
+  var WS_UNLISTED = SH.en.ws.unlisted;
 
   function asksWindshield(t) { return /\b(windshields?|windscreens?)\b/.test(t); }
 
@@ -239,7 +202,7 @@
     return { text: list.join("\n\n"), messages: list, quick: quick || [] };
   }
   // ---------- The bot ----------
-  function create() {
+  function createBase() {
     var ctx = {
       svc: null, awaiting: null, topics: [], vehicle: null, job: null,
       lead: null, // {step:'name'|'phone', name, phone}
@@ -512,7 +475,7 @@
         case "area": touch("area"); return offerLead(areaAnswer(t), ["Yes, get my quote"]);
         case "warranty":
           touch("guarantee question");
-          return bubbles(["Yeah. We meet the industry standard of 95% contamination-free film. Small specks within that are normal.", "If you see bubbles, peeling, lifting edges, or contamination beyond that within 30 days, bring it back and we'll redo it free. That starts once the job is paid in full."], []);
+          return bubbles(SH.en.guarantee.slice(), []);
         case "brands": touch("film brands question"); return defer("our film brand and type list");
         case "hours": touch("hours question"); return offerLead("I don't have our hours on hand. Call " + PHONE + " or leave your number and the team will get back to you.", ["Yes, get my quote"]);
         case "payment": touch("payment question"); return defer("payment and deposit details");
@@ -583,7 +546,8 @@
         return r;
       },
       greeting: function () { return bubbles(greetParts(), []); },
-      state: ctx
+      state: ctx,
+      snapshot: intakeSnapshot
     };
   }
 
@@ -595,5 +559,7 @@
     "Do you come to Cape Coral, and how does it work?"
   ];
 
-  return { create: create, SUGGESTED_QUESTIONS: SUGGESTED_QUESTIONS, PHONE: PHONE, EMAIL: EMAIL, personaName: personaName, _norm: norm, _extractPhone: extractPhone, _extractName: extractName };
+  function create() { return Brain.wrap(createBase(), "en"); }
+
+  return { create: create, createBase: createBase, SUGGESTED_QUESTIONS: SUGGESTED_QUESTIONS, PHONE: PHONE, EMAIL: EMAIL, personaName: personaName, _norm: norm, _extractPhone: extractPhone, _extractName: extractName };
 });

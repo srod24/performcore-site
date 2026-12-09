@@ -38,6 +38,8 @@
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
       .replace(/\(239\) 296-9853/g, '<a href="tel:+12392969853">(239) 296-9853</a>')
       .replace(/free quote form/g, '<a href="#quote">free quote form</a>')
+      .replace(/formulario de cotización gratis/g, '<a href="#quote">formulario de cotización gratis</a>')
+      .replace(/Reflective film, Naples-area home|Película reflectiva, casa en el área de Naples/g, '<a href="#home-reflective">$&</a>')
       .replace(/\n/g, "<br>");
   }
   function plain(s) { return String(s).replace(/\*\*/g, "").replace(/•/g, "").replace(/\n+/g, ". ").replace(/\s+/g, " ").replace(/\bVLT\b/g, "V L T").replace(/AS-1/g, "A S 1"); }
@@ -205,7 +207,7 @@
   function greet() {
     var g = bot.greeting();
     (g.messages || [g.text]).forEach(function (p) { addMsg("bot", p); });
-    setChips([], "");
+    setChips(g.quick || [], "");
     transcript.length = 0;
   }
   greet();

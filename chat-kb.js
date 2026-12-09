@@ -1,0 +1,317 @@
+/* PerformCore chat: ONE shared knowledge file for the English and Spanish chat.
+   Every answer here is backed by the live site (performcoregroup.com) or by Sean's approved
+   retail windshield prices. Anything not backed (car prices beyond the windshield, hours,
+   brands, deposit amount, cure time, mobile service, other warranties) is NOT stated:
+   the chat says Sean will give the exact answer and points to the call or the free quote.
+   Sources and open questions: /workspace/site-chat/knowledge-base.md (not public).
+   Loaded before chat-brain.js, bot.js and bot-es.js. No network calls. */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.PCChatKB = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+  // ---------- Shared contact facts ----------
+  var PHONE = "(239) 296-9853";
+  var EMAIL = "hello@performcoregroup.com";
+
+  // ---------- Vehicle lexicon (normalized: lowercase, no accents, hyphens dropped) ----------
+  // [pattern, display label, class]  class: car | suv | truck | hd | van | rv
+  var VEHICLES = [
+    ["cybertruck", "Tesla Cybertruck", "truck"], ["model ?3", "Tesla Model 3", "car"], ["model ?y", "Tesla Model Y", "suv"],
+    ["model ?s", "Tesla Model S", "car"], ["model ?x", "Tesla Model X", "suv"],
+    ["f ?(250|350|450|550)", "Ford F-$1", "hd"], ["f ?150", "Ford F-150", "truck"], ["super ?duty", "Super Duty", "hd"],
+    ["(silverado|sierra|ram) ?(2500|3500)(hd)?", "$1 $2", "hd"], ["(silverado|sierra|ram) ?1500", "$1 1500", "truck"],
+    ["2500 ?hd|3500 ?hd", "HD truck", "hd"],
+    ["camry", "Toyota Camry", "car"], ["corolla", "Toyota Corolla", "car"], ["prius", "Toyota Prius", "car"], ["rav ?4", "Toyota RAV4", "suv"],
+    ["highlander", "Toyota Highlander", "suv"], ["4 ?runner", "Toyota 4Runner", "suv"], ["sequoia", "Toyota Sequoia", "suv"], ["land ?cruiser", "Land Cruiser", "suv"],
+    ["tacoma", "Toyota Tacoma", "truck"], ["tundra", "Toyota Tundra", "truck"], ["sienna", "Toyota Sienna", "van"],
+    ["accord", "Honda Accord", "car"], ["civic", "Honda Civic", "car"], ["cr ?v", "Honda CR-V", "suv"], ["hr ?v", "Honda HR-V", "suv"],
+    ["pilot", "Honda Pilot", "suv"], ["passport", "Honda Passport", "suv"], ["odyssey", "Honda Odyssey", "van"], ["ridgeline", "Honda Ridgeline", "truck"],
+    ["ranger", "Ford Ranger", "truck"], ["maverick", "Ford Maverick", "truck"], ["explorer", "Ford Explorer", "suv"], ["expedition", "Ford Expedition", "suv"],
+    ["escape", "Ford Escape", "suv"], ["bronco", "Ford Bronco", "suv"], ["mustang", "Ford Mustang", "car"], ["transit", "Ford Transit", "van"],
+    ["silverado", "Chevy Silverado", "truck"], ["tahoe", "Chevy Tahoe", "suv"], ["suburban", "Chevy Suburban", "suv"], ["equinox", "Chevy Equinox", "suv"],
+    ["traverse", "Chevy Traverse", "suv"], ["trailblazer", "Chevy Trailblazer", "suv"], ["blazer", "Chevy Blazer", "suv"], ["malibu", "Chevy Malibu", "car"],
+    ["camaro", "Chevy Camaro", "car"], ["corvette", "Corvette", "car"], ["colorado", "Chevy Colorado", "truck"],
+    ["sierra", "GMC Sierra", "truck"], ["yukon", "GMC Yukon", "suv"], ["canyon", "GMC Canyon", "truck"], ["acadia", "GMC Acadia", "suv"], ["hummer", "Hummer", "truck"],
+    ["ram", "Ram", "truck"], ["charger", "Dodge Charger", "car"], ["challenger", "Dodge Challenger", "car"], ["durango", "Dodge Durango", "suv"],
+    ["grand wagoneer", "Grand Wagoneer", "suv"], ["wagoneer", "Jeep Wagoneer", "suv"], ["grand cherokee", "Jeep Grand Cherokee", "suv"], ["cherokee", "Jeep Cherokee", "suv"],
+    ["wrangler", "Jeep Wrangler", "suv"], ["gladiator", "Jeep Gladiator", "truck"], ["compass", "Jeep Compass", "suv"],
+    ["altima", "Nissan Altima", "car"], ["sentra", "Nissan Sentra", "car"], ["rogue", "Nissan Rogue", "suv"], ["pathfinder", "Nissan Pathfinder", "suv"],
+    ["murano", "Nissan Murano", "suv"], ["armada", "Nissan Armada", "suv"], ["frontier", "Nissan Frontier", "truck"], ["titan", "Nissan Titan", "truck"],
+    ["elantra", "Hyundai Elantra", "car"], ["sonata", "Hyundai Sonata", "car"], ["tucson", "Hyundai Tucson", "suv"], ["santa fe", "Hyundai Santa Fe", "suv"],
+    ["palisade", "Hyundai Palisade", "suv"], ["kona", "Hyundai Kona", "suv"], ["k5", "Kia K5", "car"], ["optima", "Kia Optima", "car"], ["forte", "Kia Forte", "car"],
+    ["sorento", "Kia Sorento", "suv"], ["telluride", "Kia Telluride", "suv"], ["sportage", "Kia Sportage", "suv"], ["soul", "Kia Soul", "car"],
+    ["outback", "Subaru Outback", "suv"], ["forester", "Subaru Forester", "suv"], ["crosstrek", "Subaru Crosstrek", "suv"], ["impreza", "Subaru Impreza", "car"], ["wrx", "Subaru WRX", "car"],
+    ["cx ?(5|50|9|90|30)", "Mazda CX-$1", "suv"], ["mazda ?3", "Mazda3", "car"], ["miata", "Mazda Miata", "car"],
+    ["jetta", "VW Jetta", "car"], ["passat", "VW Passat", "car"], ["tiguan", "VW Tiguan", "suv"], ["atlas", "VW Atlas", "suv"], ["vw golf|gti", "VW Golf", "car"],
+    ["x(3|5|7)", "BMW X$1", "suv"], ["(3|5|7) series", "BMW $1 Series", "car"], ["g ?wagon|g ?class", "Mercedes G-Class", "suv"], ["gle|glc|gls", "Mercedes SUV", "suv"],
+    ["(c|e|s) ?class", "Mercedes $1-Class", "car"], ["sprinter", "Sprinter van", "van"], ["q(5|7|8)", "Audi Q$1", "suv"], ["a(4|6)", "Audi A$1", "car"],
+    ["escalade", "Cadillac Escalade", "suv"], ["navigator", "Lincoln Navigator", "suv"], ["enclave", "Buick Enclave", "suv"],
+    ["mdx", "Acura MDX", "suv"], ["rdx", "Acura RDX", "suv"], ["(rx|nx|gx|lx) ?\\d{0,3}", "Lexus $1", "suv"], ["(es|is) ?\\d{3}", "Lexus $1", "car"],
+    ["cayenne", "Porsche Cayenne", "suv"], ["macan", "Porsche Macan", "suv"], ["911", "Porsche 911", "car"], ["range rover", "Range Rover", "suv"],
+    ["defender", "Land Rover Defender", "suv"], ["r1t", "Rivian R1T", "truck"], ["r1s", "Rivian R1S", "suv"]
+  ];
+  var MAKES = ["toyota", "honda", "ford", "chevy", "chevrolet", "gmc", "dodge", "jeep", "nissan", "hyundai", "kia", "subaru", "mazda", "volkswagen", "vw",
+    "bmw", "mercedes", "benz", "audi", "lexus", "acura", "infiniti", "cadillac", "lincoln", "buick", "chrysler", "tesla", "rivian", "lucid", "porsche",
+    "volvo", "land rover", "jaguar", "mini cooper", "mitsubishi", "genesis", "alfa romeo", "maserati", "polestar", "ferrari", "lamborghini", "bentley", "rolls royce"];
+  // Vehicle classes by language: [pattern, en label, es label, class]
+  var CLASSES = [
+    ["sedan|sedans", "sedan", "sedán", "car"], ["coupe", "coupe", "coupé", "car"], ["convertible", "convertible", "convertible", "car"], ["hatchback", "hatchback", "hatchback", "car"],
+    ["suv|suvs|crossover", "SUV", "SUV", "suv"], ["minivan|van", "van", "van", "van"],
+    ["pickup|pick up|truck|trucks|troca|trocas|troque|troques|camion", "truck", "troca", "truck"],
+    ["camioneta|camionetas", "SUV", "camioneta", "suv"],
+    ["rv|motorhome|motor home|camper", "RV", "RV", "rv"],
+    ["car|cars|ride|vehicle|vehicles|auto|autos|carro|carros|coche|coches|vehiculo|vehiculos|automovil", "car", "carro", "car"]
+  ];
+  // Common typos, fixed before anything else reads the message.
+  var TYPOS = {
+    tnt: "tint", tnit: "tint", tinit: "tint", tient: "tint", tinted: "tinted", tnted: "tinted", tintd: "tinted",
+    windsheild: "windshield", winshield: "windshield", windshild: "windshield", windshied: "windshield", windsheld: "windshield", windsield: "windshield", windhsield: "windshield", wndshield: "windshield",
+    hw: "how", hwo: "how", mch: "much", muc: "much", mutch: "much", prise: "price", pric: "price", cst: "cost",
+    gaurantee: "guarantee", garantee: "guarantee", guarentee: "guarantee", guarente: "guarantee", gurantee: "guarantee",
+    warrenty: "warranty", waranty: "warranty", warrantee: "warranty", warrnty: "warranty",
+    ceramik: "ceramic", ceramick: "ceramic", seramic: "ceramic", apointment: "appointment", appointmnet: "appointment", appt: "appointment",
+    vehical: "vehicle", vehicel: "vehicle", vehicule: "vehicle", trck: "truck", truk: "truck", trcuk: "truck",
+    wndows: "windows", windws: "windows", windos: "windows", widows: "windows", windowss: "windows",
+    tahoes: "tahoe", tesls: "tesla", telsa: "tesla", hounda: "honda", toyta: "toyota", chevey: "chevy",
+    polarisado: "polarizado", polarisar: "polarizar", polarizao: "polarizado", parabrisa: "parabrisas", cotisacion: "cotizacion", garantia: "garantia"
+  };
+  // Words typo-matching may snap to (edit distance 1 for 5-7 letters, 2 for 8+).
+  var VOCAB = ["windshield", "windows", "window", "tinted", "tinting", "price", "prices", "warranty", "guarantee", "ceramic", "appointment",
+    "removal", "remove", "residential", "commercial", "privacy", "storefront", "office", "vehicle", "truck", "trucks", "sedan", "legal",
+    "deposit", "payment", "financing", "install", "installation", "business", "restaurant", "building", "house", "condo", "boat", "yacht",
+    "estimate", "quote", "tahoe", "suburban", "silverado", "tacoma", "tundra", "wrangler", "highlander", "explorer", "expedition", "escalade",
+    "tesla", "toyota", "honda", "chevy", "accord", "civic", "camry", "corolla", "cybertruck", "bronco", "mustang",
+    "polarizado", "polarizar", "parabrisas", "cotizacion", "ventanas", "vidrios", "camioneta", "oficina", "negocio", "precio"];
+
+  var TOWNS = {
+    lee: ["cape coral", "fort myers", "ft myers", "bonita springs", "bonita", "estero", "sanibel", "captiva", "lehigh acres", "lehigh", "san carlos park", "fort myers beach", "pine island", "north fort myers", "matlacha"],
+    collier: ["naples", "marco island", "marco", "golden gate", "immokalee", "ave maria", "everglades city", "isles of capri", "vineyards", "pelican bay", "port royal", "north naples", "east naples", "orangetree"]
+  };
+
+  // ---------- Answers, English ----------
+  var en = {
+    kb: {
+      greet: "",
+      about:
+        "PerformCore installs window film on **homes, commercial buildings and vehicles** in Naples and across **Collier and Lee counties**.\nFilm helps with heat, glare, UV fading and privacy, and you don't have to replace a single window.",
+      auto:
+        "Yes, cars, trucks and SUVs are one of our three divisions. We do precision-cut film that blocks UV, cuts glare and keeps your interior cooler, with a clean, factory-sharp look.\nJobs we do: **full vehicle, front doors, windshield strips and old-tint removal**, priced up front by vehicle size.",
+      res:
+        "Yes, residential is one of our three divisions: homes and new construction, for homeowners, builders and HOAs.\nWe measure on site and price **per square foot by the film you pick**. You can even mix films room by room if it makes sense.",
+      com:
+        "Yep. Offices, gyms and plazas, plus storefront glass. We schedule around your business hours, and the quote lists every window before we start.",
+      mar:
+        "Yes, we do marine too: **boat windshields and cabin glass**. We'll give you a free exact written quote for your boat.",
+      builder:
+        "We work with general contractors, builders, property managers and HOAs in Collier and Lee counties. Film goes in on your schedule, priced by square foot, with **one point of contact for the whole job**.",
+      heat:
+        "Yeah. Rooms that bake in the afternoon stay cooler, and the AC runs less. It also cuts glare and slows fading. Savings depend on the glass, so we measure before we promise a number.",
+      heat_auto:
+        "Yes. Our automotive film blocks UV, cuts glare and keeps your interior cooler, which matters a lot in the Florida sun.",
+      glare:
+        "Film cuts glare, so screens and TVs are easy to see even at 4 p.m. when the sun hits the glass. In a car it takes the squint out of driving.",
+      uv:
+        "Film blocks UV, so floors, furniture and art hold their color longer. That's one of the four main reasons people tint: heat, glare, UV fading and privacy.",
+      privacy:
+        "We have **daytime privacy films** for street-facing glass and storefronts. I'd rather not over-promise on night-time privacy here; tell us what you want to hide and we'll pick the right film on the quote.",
+      security:
+        "Security and shatter protection is something you can ask us about; it's one of the options on our quote form. I don't have film specs or ratings in front of me, so I won't promise specifics. The team can go over what's possible for your glass.",
+      process:
+        "We start with a site visit and measure, then a written quote before any film goes on. After the install we do a walkthrough with you.",
+      guarantee:
+        "Our promise: the most thorough window tint in Naples, guaranteed, or we redo it free.",
+      areaYes:
+        "We serve **Collier and Lee counties**, and we're based in Naples, FL.",
+      contact:
+        "Call **" + PHONE + "** or email " + EMAIL + ". Or give me your name and number here and the team will reach out.",
+      removal:
+        "Yes, old-tint removal is one of the jobs we do on vehicles. Bubbling, peeling or purple film can come off and be replaced. Tell us the vehicle and we'll quote it.",
+      freeQuote:
+        "Quotes are free. Tell us about the glass (home, building or vehicle) and we reply with next steps and a time to measure."
+    },
+    ws: { confirm: "The final price is confirmed when you request a quote. Use the free quote form and we'll lock it in.", unlisted: "The team will send a quote. Use the free quote form and we'll take it from there." },
+    guarantee: ["Yeah. We meet the industry standard of 95% contamination-free film. Small specks within that are normal.",
+      "If you see bubbles, peeling, lifting edges, or contamination beyond that within 30 days, bring it back and we'll redo it free. That starts once the job is paid in full."],
+    filmWarranty: "Film itself is covered by the manufacturer's warranty, where offered.",
+    guaranteeLead: "Here's our workmanship guarantee, the same one on this page.",
+    greetChips: ["Car, truck or SUV", "Windshield only", "Home", "Business", "Boat", "Remove old tint"],
+    scopeChips: ["Whole car", "Front two windows", "Windshield", "Remove old tint"],
+    goalChips: ["Heat", "Glare", "Privacy", "Fading"],
+    quoteChip: "Get my free quote",
+    got: "got it.",
+    scope: { full: "Full tint", fronts: "The two front windows", rear: "The back glass", strip: "A windshield strip", removal: "Old tint removal", sunroof: "The glass roof", sides: "The side windows" },
+    on: " on your ",
+    your: "Your ",
+    two: "Two cars, perfect.",
+    homeAck: { sliding: "Sliding glass doors", living: "Living room windows", bedroom: "Bedroom windows", kitchen: "Kitchen windows", condo: "Your condo", newbuild: "A new build", lanai: "Your lanai", skylight: "Skylights", home: "Home windows" },
+    comAck: { office: "Your office", storefront: "A storefront", restaurant: "A restaurant", gym: "A gym", building: "A commercial building", business: "Your business" },
+    marAck: "Your boat, got it.",
+    fact: {
+      auto: "Cars are priced up front by vehicle size, and Sean gives you the exact price on a free quote.",
+      removal: "We take off old tint (bubbling, peeling or purple film) and replace it, and removal is priced on your quote.",
+      tesla: "Yes, we tint Teslas.",
+      sunroof: "Sean will confirm the roof on your quote.",
+      two: "Happy to do both. Each one is priced by vehicle size on your free quote.",
+      dark: "We'll go over shade options with you. Florida has darkness limits on car windows, so just ask if you want them.",
+      heatAuto: "Our auto film blocks UV, cuts glare and keeps the interior cooler, which matters a lot in the Florida sun.",
+      home: "We come out and measure for free (about 20 to 30 minutes), then price it per square foot by the film you pick.",
+      com: "We do offices, gyms and plazas, plus storefront glass, scheduled around your business hours, with a free site visit and a written quote that lists every window.",
+      mar: "We do boat windshields and cabin glass, and your written quote is free.",
+      quoteAfter: "Sean gives you the exact number on a free written quote.",
+      reflective: "For homes we also do reflective film: it cuts the sun's glare and heat coming in, and gives you daytime privacy with a mirror look from outside. See it on a real job: Reflective film, Naples-area home, on this page.",
+      curtains: "Sean will confirm the side curtains on your quote.",
+      size: "Yes, price goes by vehicle size, so a bigger SUV costs more than a sedan. Sean gives you the exact price on a free quote.",
+      heat: "Rooms that bake in the afternoon stay cooler, and the AC runs less.",
+      glare: "Film cuts glare, so screens are easy to see even when the sun hits the glass.",
+      privacy: "We have daytime privacy films for street-facing glass.",
+      uv: "Film blocks UV, so floors, furniture and art hold their color longer.",
+      general: "Film helps with heat, glare, UV fading and privacy."
+    },
+    ask: {
+      ymm: "What's the year, make and model?",
+      scope: "Whole car, just the front two windows, the windshield, or old tint off?",
+      div: "Is it for a car, a home, a business or a boat?",
+      goalHome: "What's the main thing you want to fix: heat, glare, privacy or fading?",
+      goalCom: "What's the main issue: heat, glare or privacy?",
+      town: "What town are you in?",
+      boat: "What kind of boat is it, and which glass?",
+      two: "What are the two vehicles (year, make and model)?",
+      name: "What's your name?",
+      back: "Back to your quote: "
+    },
+    intakeAsk: { ymm: "What's the year, make, and model?", existing: "Any tint on it already?", shade: "How dark do you want it, or would you rather look at shades when you get here?", phone: "What's the best number?" },
+    unsure: "No problem, that's what I'm here for.",
+    generic: "Happy to help.",
+    leadOfferVeh: "Want the exact price? Send me the year, make and model plus your name and best number, and Sean will get back to you with your free quote. Or call or text " + PHONE + ".",
+    leadOffer: "Want the exact price? Send me your name and best number and Sean will get back to you with your free quote. Or call or text " + PHONE + ".",
+    townIn: function (name, county) { return county ? name + " is in " + county + " County, so you're covered." : "Sean will confirm we cover " + name + "."; },
+    fallback: ["Good one. I want you to get the right answer, so Sean will cover it.", "Call or text " + PHONE + ", or use the free quote form and he'll get back to you."],
+    topic: {
+      complaint: ["I'm really sorry about that.", "Call or text Sean directly at " + PHONE + ", or leave your name and number and Sean will call you himself.", "What's your name?"],
+      hours: "I don't have set hours posted here. Call or text Sean at " + PHONE + ", or use the free quote form and he'll get back to you.",
+      brands: "We carry standard and ceramic film. Sean will tell you exactly which film fits your glass, and what it does for heat, on your free quote. Questions before then: call or text " + PHONE + ".",
+      heatAmountAuto: "Our auto film blocks UV, cuts glare and keeps the interior cooler. Exact heat numbers depend on the film, so Sean gives you those on your quote.",
+      heatAmountHome: "Rooms that bake in the afternoon stay cooler, and the AC runs less. Exact heat numbers depend on the film and the glass, so Sean gives you those on your quote.",
+      payment: "A deposit may be required to hold your spot. Sean confirms that and the payment options on your quote. Questions: call or text " + PHONE + ".",
+      cure: "We give you the exact cure time at the walkthrough after the install. Rolling the windows down before then isn't covered by the guarantee, so wait until Sean says go.",
+      duration: "It depends on the vehicle and how many windows, so Sean gives you the time when he books you. Call or text " + PHONE + " if you need it sooner.",
+      sameDay: "Call or text Sean at " + PHONE + " and he'll tell you the next opening. Or leave your name and number here.",
+      mobileAuto: "Sean sets the place and time with you when he books you. Call or text " + PHONE + " to ask.",
+      mobileHome: "Yes, for homes and businesses we come to you. The site visit and measure are free.",
+      location: "We're based in Naples and serve Collier and Lee counties. Sean sets the place and time with you when he books.",
+      insurance: "Call Sean at " + PHONE + " and he'll send you what you need.",
+      other: "Window film is what we do. For anything else, call or text Sean at " + PHONE + " and he'll tell you straight.",
+      dealer: "Sean handles shop accounts himself. Leave your name and number and he'll call you.",
+      discount: "Quotes are free and priced up front. Call or text Sean at " + PHONE + " and he'll go over it with you.",
+      photos: "Scroll to \"Real work on real cars, buildings and boats\" on this page to see our work.",
+      reflective: "Yes, we do reflective film for homes. It cuts the sun's glare and heat coming in, and gives you daytime privacy with a mirror look from outside. See it on a real job: Reflective film, Naples-area home, on this page. Price is quote only: Sean measures for free and gives you the exact number.",
+      why: "Our promise: the most thorough window tint in Naples, guaranteed, or we redo it free. We measure first, put every window on a written quote, and walk the job with you after. You can see our work on this page.",
+      about: "PerformCore is based in Naples and tints homes, buildings, vehicles and boats across Collier and Lee counties. For Sean's story, call or text him at " + PHONE + ".",
+      ballpark: "Honest answer: it depends on the vehicle, and I don't want to guess. Sean gives you the exact number on a free quote."
+    }
+  };
+
+  // ---------- Answers, Spanish ----------
+  var es = {
+    kb: {
+      about: "PerformCore instala película para ventanas en **casas, edificios comerciales y vehículos** en Naples y en los **condados de Collier y Lee**.\nLa película ayuda con el calor, el reflejo, la decoloración por los rayos UV y la privacidad, y no tienes que cambiar ni una sola ventana.",
+      res: "Sí, lo residencial es una de nuestras tres divisiones: casas y construcción nueva, para dueños de casa, constructores y asociaciones de propietarios (HOA).\nMedimos en el lugar y cobramos **por pie cuadrado, según la película que elijas**. Incluso puedes combinar películas cuarto por cuarto si tiene sentido.",
+      com: "Claro. Oficinas, gimnasios y plazas, además de vitrinas de negocios. Programamos el trabajo según el horario de tu negocio, y la cotización lista cada ventana antes de empezar.",
+      mar: "Sí, también hacemos trabajo marino: **parabrisas y vidrios de cabina de botes**. Te damos una cotización exacta por escrito, gratis, para tu bote.",
+      builder: "Trabajamos con contratistas generales, constructores, administradores de propiedades y HOAs en los condados de Collier y Lee. La película se instala según tu calendario, con precio por pie cuadrado y **una sola persona de contacto para todo el trabajo**.",
+      heat: "Sí. Los cuartos que se calientan en la tarde se mantienen más frescos y el aire acondicionado trabaja menos. También reduce el reflejo y frena la decoloración. El ahorro depende del vidrio, así que medimos antes de prometer una cifra.",
+      heatAuto: "Sí. Nuestra película automotriz bloquea los rayos UV, reduce el reflejo y mantiene el interior más fresco, algo que importa mucho con el sol de Florida.",
+      glare: "La película reduce el reflejo, así que las pantallas y los televisores se ven bien incluso a las 4 p. m., cuando el sol pega en el vidrio. En un carro quita la necesidad de entrecerrar los ojos al manejar.",
+      uv: "La película bloquea los rayos UV, así que los pisos, los muebles y el arte conservan su color por más tiempo. Es una de las cuatro razones principales para polarizar: calor, reflejo, decoloración por UV y privacidad.",
+      privacy: "Tenemos **películas de privacidad para el día**, para vidrios que dan a la calle y vitrinas de negocios. Prefiero no prometer de más sobre la privacidad de noche; dinos qué quieres ocultar y elegimos la película correcta en la cotización.",
+      security: "Puedes preguntarnos por la seguridad y la protección contra vidrios rotos; es una de las opciones en nuestro formulario de cotización. No tengo a la mano las especificaciones ni las clasificaciones de la película, así que no voy a prometer detalles. El equipo puede explicarte lo que es posible para tus vidrios.",
+      process: "Empezamos con una visita y medición, y luego te damos una cotización por escrito antes de poner nada de película. Después de la instalación hacemos una revisión final contigo.",
+      removal: "Sí, quitar polarizado viejo es uno de los trabajos que hacemos en vehículos. El polarizado con burbujas, que se está despegando o que se puso morado se puede quitar y reemplazar. Dinos el vehículo y te cotizamos.",
+      contact: "Llama al **" + PHONE + "** o escribe a " + EMAIL + ".",
+      guarantee: "Nuestra promesa: el polarizado de ventanas más completo de Naples, garantizado, o lo rehacemos gratis."
+    },
+    ws: { confirm: "El precio final se confirma cuando pides tu cotización. Usa el formulario de cotización gratis y lo dejamos fijo.", unlisted: "El equipo te enviará una cotización. Usa el formulario de cotización gratis y nosotros nos encargamos." },
+    guarantee: ["Sí. Cumplimos con el estándar de la industria de 95% libre de contaminación en la película. Unas pocas motas dentro de ese margen son normales.",
+      "Si ves burbujas, desprendimiento, bordes levantados o contaminación más allá de eso dentro de los 30 días, tráelo de vuelta y lo rehacemos gratis. Eso empieza cuando el trabajo está pagado en su totalidad."],
+    filmWarranty: "La película en sí está cubierta por la garantía del fabricante, cuando la ofrece.",
+    guaranteeLead: "Esta es nuestra garantía de mano de obra, la misma que está en esta página.",
+    greetChips: ["Carro, troca o SUV", "Solo el parabrisas", "Casa", "Negocio", "Bote", "Quitar polarizado viejo"],
+    scopeChips: ["Todo el carro", "Las dos de enfrente", "Parabrisas", "Quitar polarizado viejo"],
+    goalChips: ["Calor", "Reflejo", "Privacidad", "Decoloración"],
+    quoteChip: "Quiero mi cotización gratis",
+    got: "perfecto.",
+    scope: { full: "Polarizado completo", fronts: "Las dos ventanas de enfrente", rear: "El vidrio de atrás", strip: "Una franja en el parabrisas", removal: "Quitar el polarizado viejo", sunroof: "El techo de vidrio", sides: "Las ventanas de los lados" },
+    on: " para tu ",
+    your: "Tu ",
+    two: "Dos carros, perfecto.",
+    homeAck: { sliding: "Las puertas corredizas", living: "Las ventanas de la sala", bedroom: "Las ventanas de la recámara", kitchen: "Las ventanas de la cocina", condo: "Tu condominio", newbuild: "Una casa nueva", lanai: "Tu lanai", skylight: "Los tragaluces", home: "Las ventanas de tu casa" },
+    comAck: { office: "Tu oficina", storefront: "Una vitrina de negocio", restaurant: "Un restaurante", gym: "Un gimnasio", building: "Un edificio comercial", business: "Tu negocio" },
+    marAck: "Tu bote, perfecto.",
+    fact: {
+      auto: "Los carros se cotizan por adelantado según el tamaño del vehículo, y Sean te da el precio exacto en una cotización gratis.",
+      removal: "Quitamos el polarizado viejo (con burbujas, despegado o morado) y lo reemplazamos; la remoción va en tu cotización.",
+      tesla: "Sí, polarizamos Teslas.",
+      sunroof: "Sean te confirma lo del techo en tu cotización.",
+      two: "Con gusto hacemos los dos. Cada uno se cotiza según el tamaño del vehículo, gratis.",
+      dark: "Vemos contigo las opciones de tono. Florida tiene límites de oscuridad en las ventanas de los carros; pregúntame si quieres saberlos.",
+      heatAuto: "Nuestra película automotriz bloquea los rayos UV, reduce el reflejo y mantiene el interior más fresco, algo que importa mucho con el sol de Florida.",
+      home: "Vamos a medir gratis (unos 20 a 30 minutos) y el precio es por pie cuadrado según la película que elijas.",
+      com: "Hacemos oficinas, gimnasios y plazas, además de vitrinas de negocios, según el horario de tu negocio, con visita gratis y una cotización por escrito que lista cada ventana.",
+      mar: "Hacemos parabrisas y vidrios de cabina de botes, y la cotización por escrito es gratis.",
+      quoteAfter: "Sean te da el número exacto en una cotización gratis por escrito.",
+      reflective: "Para casas también tenemos película reflectiva: reduce el reflejo y el calor del sol que entra, y te da privacidad de día con un acabado de espejo por fuera. Míralo en un trabajo real: Película reflectiva, casa en el área de Naples, en esta página.",
+      curtains: "Sean te confirma lo de las cortinas laterales en tu cotización.",
+      size: "Sí, el precio va según el tamaño del vehículo, así que una SUV grande cuesta más que un sedán. Sean te da el precio exacto en una cotización gratis.",
+      heat: "Los cuartos que se calientan en la tarde se mantienen más frescos y el aire acondicionado trabaja menos.",
+      glare: "La película reduce el reflejo, así que las pantallas se ven bien aunque el sol pegue en el vidrio.",
+      privacy: "Tenemos películas de privacidad para el día, para vidrios que dan a la calle.",
+      uv: "La película bloquea los rayos UV, así que los pisos, los muebles y el arte conservan su color por más tiempo.",
+      general: "La película ayuda con el calor, el reflejo, la decoloración por UV y la privacidad."
+    },
+    ask: {
+      ymm: "¿De qué año, marca y modelo es?",
+      scope: "¿Todo el carro, solo las dos ventanas de enfrente, el parabrisas, o quitar polarizado viejo?",
+      div: "¿Es para un carro, una casa, un negocio o un bote?",
+      goalHome: "¿Qué es lo principal que quieres resolver: calor, reflejo, privacidad o decoloración?",
+      goalCom: "¿Cuál es el problema principal: calor, reflejo o privacidad?",
+      town: "¿En qué ciudad estás?",
+      boat: "¿Qué tipo de bote es y qué vidrios?",
+      two: "¿Cuáles son los dos vehículos (año, marca y modelo)?",
+      name: "¿Cómo te llamas?",
+      back: "Volviendo a tu cotización: "
+    },
+    intakeAsk: { ymm: "¿Cuál es el año, la marca y el modelo?", existing: "¿Ya tiene algún polarizado?", shade: "¿Qué tan oscuro lo quieres, o prefieres ver los tonos cuando llegues?", phone: "¿Cuál es el mejor número?" },
+    unsure: "No hay problema, para eso estoy.",
+    generic: "Con gusto te ayudo.",
+    leadOfferVeh: "¿Quieres el precio exacto? Mándame el año, marca y modelo, más tu nombre y tu mejor número, y Sean te contacta con tu cotización gratis. O llama o manda texto al " + PHONE + ".",
+    leadOffer: "¿Quieres el precio exacto? Mándame tu nombre y tu mejor número y Sean te contacta con tu cotización gratis. O llama o manda texto al " + PHONE + ".",
+    townIn: function (name, county) { return county ? name + " está en el condado de " + county + ", así que sí te cubrimos." : "Sean te confirma si cubrimos " + name + "."; },
+    fallback: ["Buena pregunta. Quiero que tengas la respuesta correcta, así que Sean te la da.", "Llama o manda texto al " + PHONE + ", o usa el formulario de cotización gratis y él te contacta."],
+    topic: {
+      complaint: ["Lo siento mucho.", "Llama o manda texto a Sean directamente al " + PHONE + ", o déjame tu nombre y número y Sean te llama él mismo.", "¿Cómo te llamas?"],
+      hours: "No tengo un horario publicado aquí. Llama o manda texto a Sean al " + PHONE + ", o usa el formulario de cotización gratis y él te contacta.",
+      brands: "Tenemos película estándar y cerámica. Sean te dice exactamente qué película va con tu vidrio, y qué hace con el calor, en tu cotización gratis. Preguntas antes: llama o manda texto al " + PHONE + ".",
+      heatAmountAuto: "Nuestra película automotriz bloquea los rayos UV, reduce el reflejo y mantiene el interior más fresco. Las cifras exactas de calor dependen de la película, así que Sean te las da en tu cotización.",
+      heatAmountHome: "Los cuartos que se calientan en la tarde se mantienen más frescos y el aire acondicionado trabaja menos. Las cifras exactas dependen de la película y del vidrio, así que Sean te las da en tu cotización.",
+      payment: "Puede que se pida un depósito para apartar tu lugar. Sean te confirma eso y las formas de pago en tu cotización. Preguntas: llama o manda texto al " + PHONE + ".",
+      cure: "El tiempo exacto de curado te lo damos en la revisión final después de la instalación. Bajar las ventanas antes de eso no lo cubre la garantía, así que espera a que Sean te diga.",
+      duration: "Depende del vehículo y de cuántas ventanas, así que Sean te da el tiempo cuando te agenda. Llama o manda texto al " + PHONE + " si lo necesitas antes.",
+      sameDay: "Llama o manda texto a Sean al " + PHONE + " y te dice cuándo hay espacio. O déjame tu nombre y número aquí.",
+      mobileAuto: "Sean acuerda contigo el lugar y la hora cuando te agenda. Llama o manda texto al " + PHONE + " para preguntar.",
+      mobileHome: "Sí, para casas y negocios vamos nosotros. La visita y la medición son gratis.",
+      location: "Estamos en Naples y cubrimos los condados de Collier y Lee. Sean acuerda contigo el lugar y la hora cuando te agenda.",
+      insurance: "Llama a Sean al " + PHONE + " y te manda lo que necesites.",
+      other: "Lo nuestro es la película para ventanas. Para cualquier otra cosa, llama o manda texto a Sean al " + PHONE + " y te dice claro.",
+      dealer: "Sean maneja las cuentas de talleres él mismo. Déjame tu nombre y número y te llama.",
+      discount: "Las cotizaciones son gratis y con precio por adelantado. Llama o manda texto a Sean al " + PHONE + " y lo ven juntos.",
+      photos: "Baja a \"Trabajo real en carros, edificios y botes de verdad\" en esta página para ver nuestro trabajo.",
+      reflective: "Sí, tenemos película reflectiva para casas. Reduce el reflejo y el calor del sol que entra, y te da privacidad de día con un acabado de espejo por fuera. Míralo en un trabajo real: Película reflectiva, casa en el área de Naples, en esta página. El precio es solo por cotización: Sean mide gratis y te da el número exacto.",
+      why: "Nuestra promesa: el polarizado de ventanas más completo de Naples, garantizado, o lo rehacemos gratis. Medimos primero, ponemos cada ventana en una cotización por escrito y revisamos el trabajo contigo al final. Puedes ver nuestro trabajo en esta página.",
+      about: "PerformCore está en Naples y polariza casas, edificios, vehículos y botes en los condados de Collier y Lee. Para conocer más de Sean, llámalo o mándale texto al " + PHONE + ".",
+      ballpark: "Te soy honesto: depende del vehículo y no quiero adivinar. Sean te da el número exacto en una cotización gratis."
+    }
+  };
+
+  return { PHONE: PHONE, EMAIL: EMAIL, VEHICLES: VEHICLES, MAKES: MAKES, CLASSES: CLASSES, TYPOS: TYPOS, VOCAB: VOCAB, TOWNS: TOWNS, en: en, es: es };
+});

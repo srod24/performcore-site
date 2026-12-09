@@ -45,6 +45,7 @@ window.PC_PHOTOS = {
   svcMarine:     "photos/ferry-keywest-film.jpg",      // thumbnail in the Marine service row: Sean tinting the Key West Express ferry (C5404 2.75s)
   ferry1:        "photos/ferry-keywest-film.jpg",      // gallery: Sean holding film at a ferry window (C5404 2.75s)
   ferry2:        "photos/ferry-sean-squeegee.jpg",     // gallery: Sean squeegeeing the bottom of a ferry window (C5471 15.14s)
+  homeSvc:     "photos/home-reflective-front.jpg",   // Residential service card: the reflective-film home job
   home:        ""                                // TODO(Sean): home-job photo, e.g. "photos/work-home.jpg". Leave "" to hide the home photo slot.
 };
 </script>
@@ -193,6 +194,14 @@ footer .fineprint{margin-top:16px;font-size:12px;color:#8b948e}
 .work .wtile .ph{aspect-ratio:4/3}
 .work .wtile figcaption{position:absolute;left:0;bottom:0;z-index:2;background:var(--green);color:#0b140c;font:800 12px/1 var(--font-heading);letter-spacing:.1em;text-transform:uppercase;padding:8px 12px}
 .work .ph{aspect-ratio:4/3}
+.home-job{margin-top:26px}
+.home-job .hj-h{font:800 clamp(20px,5vw,26px)/1.2 var(--font-heading);margin:0 0 6px}
+.home-job .hj-sub{margin:0 0 14px;max-width:60ch}
+.hj-grid{display:grid;gap:12px;grid-template-columns:1fr;align-items:start}
+.hj-grid figure{margin:0}
+.hj-grid img{display:block;width:100%;height:auto;border-radius:10px}
+.hj-grid figcaption{font-size:14px;line-height:1.4;margin-top:6px;opacity:.85}
+@media (min-width:900px){.hj-grid{grid-template-columns:4fr 3fr 4fr}}
 .work-cap{font:800 15px/1.3 var(--font-heading);margin:14px 0 0;text-align:center;text-transform:uppercase;letter-spacing:.06em;color:#e3e8e4}
 
 /* Services: stacked list rows with a number */
@@ -516,6 +525,15 @@ html.pc-chat-open .sticky,html.pc-typing .sticky{transform:translateY(115%);poin
       <figure class="wtile"><div class="ph" data-slot="ferry2" data-alt="Sean squeegeeing window film along the bottom of a Key West Express ferry window"><b>FERRY</b></div><figcaption>Tinting the Key West Express ferry</figcaption></figure>
       <figure class="wtile" id="home-photo" hidden><div class="ph" data-slot="home" data-alt="Home window film installation"><b>HOME</b></div><figcaption>Home</figcaption></figure>
     </div>
+    <div class="home-job" id="home-reflective">
+      <h3 class="hj-h">Reflective film, Naples-area home</h3>
+      <p class="hj-sub">Cuts the sun's glare and heat coming in, with daytime privacy and a mirror look from outside.</p>
+      <div class="hj-grid">
+        <figure><picture><source srcset="photos/home-reflective-front.webp" type="image/webp"><img src="photos/home-reflective-front.jpg" width="1200" height="900" loading="lazy" decoding="async" alt="Front of a one-story Naples-area home with arched windows and palm trees"></picture><figcaption>The house, after the reflective film went on.</figcaption></figure>
+        <figure><picture><source srcset="photos/home-reflective-window-outside.webp" type="image/webp"><img src="photos/home-reflective-window-outside.jpg" width="900" height="1200" loading="lazy" decoding="async" alt="Arched window seen from outside with reflective film, mirroring the palm trees and sky"></picture><figcaption>From outside: the mirror look, with daytime privacy.</figcaption></figure>
+        <figure><picture><source srcset="photos/home-reflective-inside-dogs.webp" type="image/webp"><img src="photos/home-reflective-inside-dogs.jpg" width="1200" height="900" loading="lazy" decoding="async" alt="Two dogs looking out the same arched window from inside, with a clear view of the yard"></picture><figcaption>The dogs enjoying their new view without the sun beaming in their face.</figcaption></figure>
+      </div>
+    </div>
     <div class="cta-strip">
       <p class="cta-say">Want this finish on your car, building or boat?</p>
       <div class="btns"><a class="btn btn-call" href="tel:+12392969853">Call (239) 296-9853</a><a class="btn btn-quote" href="#quote">Get my free quote</a></div>
@@ -545,7 +563,7 @@ html.pc-chat-open .sticky,html.pc-typing .sticky{transform:translateY(115%);poin
     <h2 class="big" id="sH">Cars, homes, businesses and boats.</h2>
     <div class="svc">
       <a href="#quote" data-service="Automotive"><span class="ph svc-ph" data-slot="svcAuto" data-alt="Black Jeep Grand Wagoneer with dark tinted windows"></span><div><h3>Auto</h3><p>Full vehicle, front doors, windshield strips, old-tint removal. Priced up front by vehicle size.</p></div><span class="go" aria-hidden="true">&rarr;</span></a>
-      <a href="#quote" data-service="Residential"><span class="svc-num" id="home-svc-num" aria-hidden="true"></span><span class="ph svc-ph" id="home-svc-ph" data-slot="homeSvc" data-alt="Home window film installation" hidden></span><div><h3>Home</h3><p>Homes and new construction. Measured on site, priced per square foot by the film you pick.</p></div><span class="go" aria-hidden="true">&rarr;</span></a>
+      <a href="#quote" data-service="Residential"><span class="svc-num" id="home-svc-num" aria-hidden="true"></span><span class="ph svc-ph" id="home-svc-ph" data-slot="homeSvc" data-alt="Front of a Naples-area home with reflective window film" hidden></span><div><h3>Home</h3><p>Homes and new construction. Measured on site, priced per square foot by the film you pick.</p></div><span class="go" aria-hidden="true">&rarr;</span></a>
       <a href="#quote" data-service="Commercial"><span class="ph svc-ph" data-slot="svcCommercial" data-alt="Two-story commercial office building with dark tinted window bands"></span><div><h3>Commercial</h3><p>Offices, gyms and plazas. Less heat and glare, scheduled around your hours.</p></div><span class="go" aria-hidden="true">&rarr;</span></a>
       <a href="#quote" data-service="Marine"><span class="ph svc-ph" data-slot="svcMarine" data-alt="Sean holding window film up to a Key West Express ferry window"></span><div><h3>Marine</h3><p>Boat windshields and cabin glass. Free exact written quote.</p></div><span class="go" aria-hidden="true">&rarr;</span></a>
     </div>
@@ -630,6 +648,8 @@ html.pc-chat-open .sticky,html.pc-typing .sticky{transform:translateY(115%);poin
 
 
 <script src="lang.js"></script>
+<script src="chat-kb.js"></script>
+<script src="chat-brain.js"></script>
 <script src="bot.js"></script>
 <script src="bot-es.js"></script>
 <script src="lead.js"></script>
@@ -640,7 +660,8 @@ html.pc-chat-open .sticky,html.pc-typing .sticky{transform:translateY(115%);poin
   var P = window.PC_PHOTOS || {};
   document.querySelectorAll("[data-slot]").forEach(function (slot) {
     var key = slot.getAttribute("data-slot"), src = P[key];
-    if (key === "home" || key === "homeSvc") src = P.home;
+    if (key === "home") src = P.home;
+    if (key === "homeSvc") src = P.homeSvc || P.home;
     if (!src) return;
     if (key === "home") { var tile = document.getElementById("home-photo"); if (tile) tile.hidden = false; }
     if (key === "homeSvc") {

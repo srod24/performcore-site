@@ -4,34 +4,19 @@
    cite tint rules. Works in the browser and in Node (for tests).
    Internal labels that go to the team (service, topics, intake details) stay in English. */
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory();
-  else root.PCBotES = factory();
-})(typeof self !== "undefined" ? self : this, function () {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./chat-kb.js"), require("./chat-brain.js"));
+  else root.PCBotES = factory(root.PCChatKB, root.PCChatBrain);
+})(typeof self !== "undefined" ? self : this, function (SH, Brain) {
   "use strict";
 
-  var PHONE = "(239) 296-9853";
-  var EMAIL = "hello@performcoregroup.com";
+  var PHONE = SH.PHONE;
+  var EMAIL = SH.EMAIL;
 
-  var KB = {
-    about: "PerformCore instala película para ventanas en **casas, edificios comerciales y vehículos** en Naples y en los **condados de Collier y Lee**.\nLa película ayuda con el calor, el reflejo, la decoloración por los rayos UV y la privacidad, y no tienes que cambiar ni una sola ventana.",
-    res: "Sí, lo residencial es una de nuestras tres divisiones: casas y construcción nueva, para dueños de casa, constructores y asociaciones de propietarios (HOA).\nMedimos en el lugar y cobramos **por pie cuadrado, según la película que elijas**. Incluso puedes combinar películas cuarto por cuarto si tiene sentido.",
-    com: "Claro. Oficinas, gimnasios y plazas, además de vitrinas de negocios. Programamos el trabajo según el horario de tu negocio, y la cotización lista cada ventana antes de empezar.",
-    mar: "Sí, también hacemos trabajo marino: **parabrisas y vidrios de cabina de botes**. Te damos una cotización exacta por escrito, gratis, para tu bote.",
-    builder: "Trabajamos con contratistas generales, constructores, administradores de propiedades y HOAs en los condados de Collier y Lee. La película se instala según tu calendario, con precio por pie cuadrado y **una sola persona de contacto para todo el trabajo**.",
-    heat: "Sí. Los cuartos que se calientan en la tarde se mantienen más frescos y el aire acondicionado trabaja menos. También reduce el reflejo y frena la decoloración. El ahorro depende del vidrio, así que medimos antes de prometer una cifra.",
-    heatAuto: "Sí. Nuestra película automotriz bloquea los rayos UV, reduce el reflejo y mantiene el interior más fresco, algo que importa mucho con el sol de Florida.",
-    glare: "La película reduce el reflejo, así que las pantallas y los televisores se ven bien incluso a las 4 p. m., cuando el sol pega en el vidrio. En un carro quita la necesidad de entrecerrar los ojos al manejar.",
-    uv: "La película bloquea los rayos UV, así que los pisos, los muebles y el arte conservan su color por más tiempo. Es una de las cuatro razones principales para polarizar: calor, reflejo, decoloración por UV y privacidad.",
-    privacy: "Tenemos **películas de privacidad para el día**, para vidrios que dan a la calle y vitrinas de negocios. Prefiero no prometer de más sobre la privacidad de noche; dinos qué quieres ocultar y elegimos la película correcta en la cotización.",
-    security: "Puedes preguntarnos por la seguridad y la protección contra vidrios rotos; es una de las opciones en nuestro formulario de cotización. No tengo a la mano las especificaciones ni las clasificaciones de la película, así que no voy a prometer detalles. El equipo puede explicarte lo que es posible para tus vidrios.",
-    process: "Empezamos con una visita y medición, y luego te damos una cotización por escrito antes de poner nada de película. Después de la instalación hacemos una revisión final contigo.",
-    removal: "Sí, quitar polarizado viejo es uno de los trabajos que hacemos en vehículos. El polarizado con burbujas, que se está despegando o que se puso morado se puede quitar y reemplazar. Dinos el vehículo y te cotizamos.",
-    contact: "Llama al **" + PHONE + "** o escribe a " + EMAIL + ".",
-    guarantee: "Nuestra promesa: el polarizado de ventanas más completo de Naples, garantizado, o lo rehacemos gratis."
-  };
+  // Answer text lives in the shared knowledge file (chat-kb.js), used by both languages.
+  var KB = SH.es.kb;
 
-  var WS_CONFIRM = "El precio final se confirma cuando pides tu cotización. Usa el formulario de cotización gratis y lo dejamos fijo.";
-  var WS_UNLISTED = "El equipo te enviará una cotización. Usa el formulario de cotización gratis y nosotros nos encargamos.";
+  var WS_CONFIRM = SH.es.ws.confirm;
+  var WS_UNLISTED = SH.es.ws.unlisted;
 
   // ---------- Helpers ----------
   function norm(s) {
@@ -207,7 +192,7 @@
   var CHIP_QUOTE2 = "Quiero mi cotización exacta";
 
   // ---------- The bot ----------
-  function create() {
+  function createBase() {
     var ctx = {
       svc: null, awaiting: null, topics: [], vehicle: null, job: null,
       lead: null, offered: false, leadsSaved: 0
@@ -483,7 +468,7 @@
         case "area": touch("area"); return offerLead(areaAnswer(t), [CHIP_QUOTE]);
         case "warranty":
           touch("guarantee question");
-          return bubbles(["Sí. Cumplimos con el estándar de la industria de 95% libre de contaminación en la película. Unas pocas motas dentro de ese margen son normales.", "Si ves burbujas, desprendimiento, bordes levantados o contaminación más allá de eso dentro de los 30 días, tráelo de vuelta y lo rehacemos gratis. Eso empieza cuando el trabajo está pagado en su totalidad."], []);
+          return bubbles(SH.es.guarantee.slice(), []);
         case "brands": touch("film brands question"); return defer("la lista de marcas y tipos de película");
         case "hours": touch("hours question"); return offerLead("No tengo nuestro horario a la mano. Llama al " + PHONE + " o déjame tu número y el equipo te contesta.", [CHIP_QUOTE]);
         case "payment": touch("payment question"); return defer("los detalles de pagos y depósitos");
@@ -525,7 +510,8 @@
     return {
       handle: function (x) { var r = handle(x); if (r) r.intake = intakeSnapshot(); return r; },
       greeting: function () { return bubbles(greetParts(), []); },
-      state: ctx
+      state: ctx,
+      snapshot: intakeSnapshot
     };
   }
 
@@ -537,5 +523,7 @@
     "¿Atienden Cape Coral y cómo funciona?"
   ];
 
-  return { create: create, SUGGESTED_QUESTIONS: SUGGESTED_QUESTIONS, PHONE: PHONE, EMAIL: EMAIL, personaName: personaName, _norm: norm, _extractPhone: extractPhone, _extractName: extractName };
+  function create() { return Brain.wrap(createBase(), "es"); }
+
+  return { create: create, createBase: createBase, SUGGESTED_QUESTIONS: SUGGESTED_QUESTIONS, PHONE: PHONE, EMAIL: EMAIL, personaName: personaName, _norm: norm, _extractPhone: extractPhone, _extractName: extractName };
 });
