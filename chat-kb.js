@@ -44,7 +44,7 @@
     ["outback", "Subaru Outback", "suv"], ["forester", "Subaru Forester", "suv"], ["crosstrek", "Subaru Crosstrek", "suv"], ["impreza", "Subaru Impreza", "car"], ["wrx", "Subaru WRX", "car"],
     ["cx ?(5|50|9|90|30)", "Mazda CX-$1", "suv"], ["mazda ?3", "Mazda3", "car"], ["miata", "Mazda Miata", "car"],
     ["jetta", "VW Jetta", "car"], ["passat", "VW Passat", "car"], ["tiguan", "VW Tiguan", "suv"], ["atlas", "VW Atlas", "suv"], ["vw golf|gti", "VW Golf", "car"],
-    ["x(3|5|7)", "BMW X$1", "suv"], ["(3|5|7) (series|serie)", "BMW $1 Series", "car"], ["(series|serie) (3|5|7)", "BMW $2 Series", "car"], ["g ?wagon|g ?class", "Mercedes G-Class", "suv"], ["gle|glc|gls|glb|gla", "Mercedes SUV", "suv"],
+    ["x(3|5|7)", "BMW X$1", "suv"], ["(3|5|7) (series|serie)", "BMW $1 Series", "car"], ["(series|serie) (3|5|7)", "BMW $2 Series", "car"], ["g ?wagon|g ?class", "Mercedes G-Class", "suv"], ["gls", "Mercedes GLS", "suv"], ["gle|glc|glb|gla", "Mercedes SUV", "suv"],
     ["(c|e|s) ?class", "Mercedes $1-Class", "car"], ["(c|e|s|cla|cls) ?(250|300|350|400|450|500|550|43|53|63)", "Mercedes $1$2", "car"], ["sprinter", "Sprinter van", "van"], ["q(5|7|8)", "Audi Q$1", "suv"], ["a(3|4|5|6|7|8)", "Audi A$1", "car"], ["tt", "Audi TT", "car"],
     ["escalade", "Cadillac Escalade", "suv"], ["navigator", "Lincoln Navigator", "suv"], ["enclave", "Buick Enclave", "suv"],
     ["mdx", "Acura MDX", "suv"], ["rdx", "Acura RDX", "suv"], ["(rx|nx|gx|lx) ?\\d{0,3}", "Lexus $1", "suv"], ["(es|is|gs|ls) ?\\d{3}", "Lexus $1", "car"], ["lexus (es|ls|is|gs|rc|lc)\\b", "Lexus $1", "car"],

@@ -408,6 +408,12 @@
 
     function autoPriceText() {
       var sc = B.scope;
+      if (B.luxury && sc.indexOf("fronts") >= 0 && sc.indexOf("full") < 0) {
+        // Luxury front windows: no-number line, like the luxury windshield.
+        B.facts.auto = 1; B.facts.luxurySaid = 1;
+        return lang === "es" ? "En vehículos exóticos y de lujo, las ventanas de enfrente tienen un precio más alto; Sean te da el precio exacto en una cotización gratis."
+                             : "On exotic and luxury vehicles, the front windows are priced higher; Sean gives you the exact price on a free quote.";
+      }
       if (B.luxury) { B.facts.auto = 1; B.facts.luxurySaid = 1; return luxuryText(); }
       if (sc.indexOf("removal") >= 0 || sc.indexOf("strip") >= 0) return null;
       if (sc.indexOf("fronts") >= 0 && sc.indexOf("full") < 0) return S.fact.priceClass.fronts;
