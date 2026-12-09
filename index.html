@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self' https://jovhhdluaxydulcxrtqs.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="index,follow">
 <meta name="description" content="PerformCore installs window film and tint in Naples, Florida. Auto, home, commercial, and marine. Serving Collier and Lee counties. Free exact written quote.">
@@ -286,6 +288,23 @@ footer a{color:#e3e8e4}
 }
 
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* Mobile fixes (Dec 9): bar never covers the chat or a field being typed in */
+html{scroll-padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+.pc-card{scroll-margin-top:68px}
+.sticky{transition:transform .18s ease}
+/* the closed launcher row must really disappear while the chat is open */
+.pc-launch[hidden]{display:none}
+html.pc-chat-open .sticky,html.pc-typing .sticky{transform:translateY(115%);pointer-events:none}
+@media (max-width:767px){
+  .pc-title{font-size:clamp(1.25rem,5.6vw,1.6rem)}
+  .pc-card{padding:14px 14px 12px}
+  footer{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+}
+@media (max-width:380px){
+  .topbar .wrap{gap:6px}
+  .topcall{padding:0 12px;font-size:14px;gap:6px}
+  .topcall svg{width:15px;height:15px}
+}
 </style>
 
 </head>

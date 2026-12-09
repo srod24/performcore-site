@@ -206,18 +206,39 @@
     if (!card) return;
     card.hidden = !open;
     if (launch) { launch.hidden = !!open; launch.setAttribute("aria-expanded", open ? "true" : "false"); }
-    if (open) setTimeout(function () { try { input.focus({ preventScroll: true }); } catch (e) {} }, 60);
+    document.documentElement.classList.toggle("pc-chat-open", !!open);
+    if (open) {
+      // Bring the whole chat (messages and typing box) into view above the fold.
+      setTimeout(function () { try { card.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} }, 30);
+      setTimeout(function () { try { input.focus({ preventScroll: true }); } catch (e) {} }, 60);
+    }
   }
   if (launch) launch.addEventListener("click", function () { setOpen(true); });
   if (closeBtn) closeBtn.addEventListener("click", function () { setOpen(false); });
 
   // Same launcher, parked at the corner once the chat scrolls away.
   if (pill && "IntersectionObserver" in window) {
-    var watch = launch || card;
-    new IntersectionObserver(function (en) { pill.classList.toggle("pc-show", !en[0].isIntersecting); }, { threshold: 0.05 }).observe(watch);
+    var seen = new Map();
+    var io = new IntersectionObserver(function (en) {
+      en.forEach(function (e) { seen.set(e.target, e.isIntersecting); });
+      var any = false; seen.forEach(function (v) { if (v) any = true; });
+      pill.classList.toggle("pc-show", !any);
+    }, { threshold: 0.05 });
+    if (launch) io.observe(launch);
+    if (card) io.observe(card);
     pill.addEventListener("click", function () {
       setOpen(true);
       card.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   }
+})();
+
+/* Hide the sticky call bar while someone is typing, so it never sits on top of a field or the keyboard. */
+(function () {
+  var root = document.documentElement;
+  function isField(el) { return el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName); }
+  document.addEventListener("focusin", function (e) { if (isField(e.target)) root.classList.add("pc-typing"); });
+  document.addEventListener("focusout", function () {
+    setTimeout(function () { if (!isField(document.activeElement)) root.classList.remove("pc-typing"); }, 60);
+  });
 })();
