@@ -293,11 +293,14 @@
       if (p.div === "res") B.key = homeKey(p.t2 || p.t);
       if (p.div === "com") B.key = comKey(p.t);
       p.scopes.forEach(function (s) { if (B.scope.indexOf(s) < 0) B.scope.push(s); });
-      if (p.veh && !p.veh.makeOnly) B.model = p.veh.label;
-      else if (p.veh && !B.model) B.model = p.veh.label;
-      if (p.veh && p.veh.cls && !B.cls) B.cls = p.veh.cls;
+      if (p.veh && !p.veh.makeOnly) { B.model = p.veh.label; B.makeOnlyModel = false; }
+      else if (p.veh && !B.model) { B.model = p.veh.label; B.makeOnlyModel = true; }
+      if (p.cls && p.cls.cls !== "car") B.makeOnlyModel = false;
+      if (p.cls && /\b(sedan|coupe|convertible|hatchback|sedán|coupé)\b/.test(norm(p.cls.label || ""))) B.makeOnlyModel = false;
+      if (p.veh && p.veh.cls && (!B.cls || (!p.veh.makeOnly && B.clsFromMakeOnly))) { B.cls = p.veh.cls; B.clsFromMakeOnly = !!p.veh.makeOnly; }
       if (p.cls && !B.clsLabel && !(p.veh && !p.veh.makeOnly)) { B.clsLabel = p.cls.label; B.cls = B.cls || p.cls.cls; }
       if (LUX_RE.test(p.t)) B.luxury = true;
+      if (p.veh) B.vehHist = ((B.vehHist || "") + " " + p.t).trim();
       if (p.year) B.year = p.year;
       if (p.goal) B.goal = p.goal;
       if (p.pct) B.pct = p.pct;
@@ -367,6 +370,42 @@
                            : "Exotic and luxury vehicles start at " + from + ". Sean gives you the exact price on a free quote.";
     }
 
+    // Premium brands (BMW, Mercedes, Audi, Lexus): sedans/coupes PREMIUM_SEDAN; SUVs standard $325; large standard $375.
+    var PREM_RE = new RegExp("(^|\\s)(" + (K.PREMIUM_MAKES || ["bmw"]).join("|") + ")(\\s|$)");
+    var PREM_LARGE_RE = new RegExp("(^|\\s)(" + (K.PREMIUM_LARGE || ["x7"]).join("|") + ")(\\s|$)");
+    function premiumBody() {
+      // returns "sedan" | "suv" | "large" | "unknown" for premium-brand vehicles
+      var m = norm(B.model || "") + " " + (B.vehHist || ""), c = norm(B.clsLabel || "");
+      var label = m + " " + c;
+      if (!PREM_RE.test(m) && !PREM_RE.test(c)) return null;
+      if (B.cls === "van" || LARGE_RE.test(label) || PREM_LARGE_RE.test(label)) return "large";
+      if (B.cls === "suv" || B.cls === "truck" || B.cls === "hd" || /\b(suv|camioneta|crossover)\b/.test(c)) return "suv";
+      if (/\b(sedan|coupe|convertible|hatchback)\b/.test(c)) return "sedan";
+      if (!B.makeOnlyModel && m && !/^ ?(bmw|mercedes|mercedes benz|benz|audi|lexus) ?$/.test(m)) return "sedan";
+      return "unknown";
+    }
+    function premiumMake() {
+      var t = norm((B.model || "") + " " + (B.vehHist || "") + " " + (B.clsLabel || ""));
+      if (/\bbmw\b/.test(t)) return "BMW";
+      if (/\b(mercedes|benz)\b/.test(t)) return "Mercedes";
+      if (/\baudi\b/.test(t)) return "Audi";
+      if (/\blexus\b/.test(t)) return "Lexus";
+      return "BMW, Mercedes, Audi and Lexus";
+    }
+    function premiumSedanText() {
+      var price = K.PREMIUM_SEDAN || "$295", mk = premiumMake();
+      if (lang === "es") {
+        mk = mk.replace(" and ", " y ");
+        return "El precio va según el tamaño del vehículo: el polarizado completo de un sedán o coupé " + mk + " empieza en " + price + ".";
+      }
+      return "Price goes by vehicle size: full tint on " + (/^A/.test(mk) ? "an " : "a ") + mk + " sedan or coupe starts at " + price + ".";
+    }
+    function premiumUnknownText() {
+      var price = K.PREMIUM_SEDAN || "$295", mk = premiumMake();
+      return lang === "es" ? "El precio va según el tamaño del vehículo: los sedanes " + mk.replace(" and ", " y ") + " empiezan en " + price + ", las SUV en $325."
+                           : "Price goes by vehicle size: " + mk + " sedans start at " + price + ", SUVs at $325.";
+    }
+
     function autoPriceText() {
       var sc = B.scope;
       if (B.luxury) { B.facts.auto = 1; B.facts.luxurySaid = 1; return luxuryText(); }
@@ -374,6 +413,11 @@
       if (sc.indexOf("fronts") >= 0 && sc.indexOf("full") < 0) return S.fact.priceClass.fronts;
       if ((sc.indexOf("rear") >= 0 || sc.indexOf("sides") >= 0) && sc.indexOf("full") < 0) return null;
       var label = norm((B.model || "") + " " + (B.clsLabel || ""));
+      var pb = premiumBody();
+      if (pb) {
+        if (pb !== "unknown") B.premAskModel = false; else B.premAskModel = true;
+        return pb === "large" ? S.fact.priceClass.large : pb === "suv" ? S.fact.priceClass.suv : pb === "sedan" ? premiumSedanText() : premiumUnknownText();
+      }
       if (B.cls === "rv") return null;
       if (B.cls === "van" || LARGE_RE.test(label)) return S.fact.priceClass.large;
       if (B.cls === "suv" || B.cls === "truck" || B.cls === "hd") return S.fact.priceClass.suv;
@@ -410,11 +454,12 @@
       if (!f && p.dark && !p.law) f = factOnce("dark");
       if (!f && p.goal === "heat") f = factOnce("heatAuto");
       if (!f && (p.priceQ || !B.facts.auto)) { f = autoPriceText(); if (f) B.facts.auto = 1; }
+      if (!f && B.premAskModel && p.veh && !p.veh.makeOnly) { f = autoPriceText(); }
       if (f) parts[0] = parts[0] + " " + f;
       var specific = !!(B.model || ctx.ymm);
       if (B.two && !B.twoDone) { B.pend = "two"; parts.push(S.ask.two); return out(parts, []); }
       if ((B.scope.length && specific) || (B.answers >= 2 && (B.scope.length || specific))) return leadOffer(parts);
-      if (!B.scope.length) { B.pend = "scope"; parts.push(S.ask.scope); return out(parts, S.scopeChips); }
+      if (!B.scope.length && !B.premAskModel) { B.pend = "scope"; parts.push(S.ask.scope); return out(parts, S.scopeChips); }
       B.pend = "vehicle"; parts.push(S.ask.ymm); return out(parts, []);
     }
     function routeHomeCom(p) {
@@ -625,6 +670,19 @@
         return viaBase(original, original);
       }
 
+      function luxuryWindshieldFollow(p) {
+        if (!B.wsAsked || B.luxuryWsDone || !LUX_RE.test(p.t) || p.mar) return null;
+        if (ctx.job && ctx.job !== "full windshield") return null;
+        absorb(p); B.luxury = true; B.div = "auto"; ctx.ask = null; B.luxuryWsDone = true;
+        var lwv = vehicleLabel();
+        var lws = (lwv ? S.your + lwv + ", " + S.got + " " : "") + (lang === "es" ? "En vehículos exóticos y de lujo, el parabrisas tiene un precio más alto; Sean te da el precio exacto en una cotización gratis."
+                                                                                : "On exotic and luxury vehicles, the windshield is priced higher; Sean gives you the exact price on a free quote.");
+        B.answers++;
+        return leadOffer([lws]);
+      }
+      var lwf = luxuryWindshieldFollow(p);
+      if (lwf) return lwf;
+
       // 3. The engine's vehicle intake (year/make/model, old tint, shade) keeps its answers.
       if (ctx.ask && ctx.ask !== "done" && !p.q) {
         var tri = topicReply(p);
@@ -635,6 +693,16 @@
       // 3b. Windshield questions keep the approved price table, except boats and RVs.
       if (p.ws && !p.mar && !(B.div === "mar") && !/\b(rv|motorhome|motor home|bus)\b/.test(p.t) && !p.law) {
         absorb(p);
+        B.wsAsked = true;
+        if (B.luxury) {
+          // Sean 4:29 PM: windshield on an exotic/luxury vehicle = exact price on a free quote, not $150.
+          B.div = "auto";
+          var lw = (ackAuto() + " " + (lang === "es" ? "En vehículos exóticos y de lujo, el parabrisas tiene un precio más alto; Sean te da el precio exacto en una cotización gratis."
+                                                   : "On exotic and luxury vehicles, the windshield is priced higher; Sean gives you the exact price on a free quote.")).replace(/\s+/g, " ").trim();
+          B.luxuryWs = true;
+          B.answers++;
+          return leadOffer([lw]);
+        }
         var v = vehicleLabel();
         var r0 = base.handle(text + (v && norm(text).indexOf(norm(v).trim()) < 0 ? " " + v : ""));
         var others = B.scope.filter(function (s) { return s === "full" || s === "fronts" || s === "rear"; });

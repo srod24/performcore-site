@@ -44,10 +44,10 @@
     ["outback", "Subaru Outback", "suv"], ["forester", "Subaru Forester", "suv"], ["crosstrek", "Subaru Crosstrek", "suv"], ["impreza", "Subaru Impreza", "car"], ["wrx", "Subaru WRX", "car"],
     ["cx ?(5|50|9|90|30)", "Mazda CX-$1", "suv"], ["mazda ?3", "Mazda3", "car"], ["miata", "Mazda Miata", "car"],
     ["jetta", "VW Jetta", "car"], ["passat", "VW Passat", "car"], ["tiguan", "VW Tiguan", "suv"], ["atlas", "VW Atlas", "suv"], ["vw golf|gti", "VW Golf", "car"],
-    ["x(3|5|7)", "BMW X$1", "suv"], ["(3|5|7) series", "BMW $1 Series", "car"], ["g ?wagon|g ?class", "Mercedes G-Class", "suv"], ["gle|glc|gls", "Mercedes SUV", "suv"],
-    ["(c|e|s) ?class", "Mercedes $1-Class", "car"], ["sprinter", "Sprinter van", "van"], ["q(5|7|8)", "Audi Q$1", "suv"], ["a(4|6)", "Audi A$1", "car"],
+    ["x(3|5|7)", "BMW X$1", "suv"], ["(3|5|7) (series|serie)", "BMW $1 Series", "car"], ["(series|serie) (3|5|7)", "BMW $2 Series", "car"], ["g ?wagon|g ?class", "Mercedes G-Class", "suv"], ["gle|glc|gls|glb|gla", "Mercedes SUV", "suv"],
+    ["(c|e|s) ?class", "Mercedes $1-Class", "car"], ["(c|e|s|cla|cls) ?(250|300|350|400|450|500|550|43|53|63)", "Mercedes $1$2", "car"], ["sprinter", "Sprinter van", "van"], ["q(5|7|8)", "Audi Q$1", "suv"], ["a(3|4|5|6|7|8)", "Audi A$1", "car"], ["tt", "Audi TT", "car"],
     ["escalade", "Cadillac Escalade", "suv"], ["navigator", "Lincoln Navigator", "suv"], ["enclave", "Buick Enclave", "suv"],
-    ["mdx", "Acura MDX", "suv"], ["rdx", "Acura RDX", "suv"], ["(rx|nx|gx|lx) ?\\d{0,3}", "Lexus $1", "suv"], ["(es|is) ?\\d{3}", "Lexus $1", "car"],
+    ["mdx", "Acura MDX", "suv"], ["rdx", "Acura RDX", "suv"], ["(rx|nx|gx|lx) ?\\d{0,3}", "Lexus $1", "suv"], ["(es|is|gs|ls) ?\\d{3}", "Lexus $1", "car"], ["lexus (es|ls|is|gs|rc|lc)\\b", "Lexus $1", "car"],
     ["cayenne", "Porsche Cayenne", "suv"], ["macan", "Porsche Macan", "suv"], ["911", "Porsche 911", "car"], ["range rover", "Range Rover", "suv"],
     ["defender", "Land Rover Defender", "suv"], ["r1t", "Rivian R1T", "truck"], ["r1s", "Rivian R1S", "suv"]
   ];
@@ -67,8 +67,8 @@
   // These never get the regular "starting at" car price. The chat says they are priced higher and Sean
   // gives the exact price on a free quote. Add or remove entries here (regex pieces, normalized text:
   // lowercase, no accents). Plain BMW, Mercedes, Audi and Lexus models are NOT on this list.
-  // LUXURY_FROM: leave "" until Sean sets a number. Fill it (e.g. "$500") and the chat will say "starting at $500".
-  var LUXURY_FROM = "";
+  // LUXURY_FROM: Sean 4:29 PM Dec 9: "From $450". Leave "" to say "priced higher" with no number.
+  var LUXURY_FROM = "$450";
   var LUXURY = [
     "ferrari", "lamborghini", "lambo", "mclaren", "porsche", "bentley", "rolls[ -]?royce", "aston[ -]?martin",
     "maserati", "bugatti", "lotus", "koenigsegg", "pagani",
@@ -80,6 +80,13 @@
     "lucid( air| gravity)?",
     "exotic", "exotics", "luxury", "high[ -]?end", "supercar", "exotico", "exoticos", "de lujo", "lujo"
   ];
+  // ---------- EDIT ME: premium brands (Sean 4:29 PM Dec 9: "BMW, Mercedes, Audi and Lexus $295 starting for sedans") ----------
+  // Sedans and coupes of these makes start at PREMIUM_SEDAN. SUVs/crossovers stay at the standard $325,
+  // large SUVs (PREMIUM_LARGE, plus the standard large list) at the standard $375.
+  // Models on the LUXURY list (G-Class, Maybach, AMG GT, R8, i8, M8) stay at LUXURY_FROM.
+  var PREMIUM_SEDAN = "$295";
+  var PREMIUM_MAKES = ["bmw", "mercedes", "mercedes[ -]benz", "benz", "audi", "lexus"];
+  var PREMIUM_LARGE = ["bmw x7", "x7", "mercedes gls", "gls", "lexus lx", "lexus gx"];
   // Common typos, fixed before anything else reads the message.
   var TYPOS = {
     tnt: "tint", tnit: "tint", tinit: "tint", tient: "tint", tinted: "tinted", tnted: "tinted", tintd: "tinted",
@@ -336,5 +343,5 @@
     }
   };
 
-  return { PHONE: PHONE, EMAIL: EMAIL, VEHICLES: VEHICLES, MAKES: MAKES, LUXURY: LUXURY, LUXURY_FROM: LUXURY_FROM, CLASSES: CLASSES, TYPOS: TYPOS, VOCAB: VOCAB, TOWNS: TOWNS, en: en, es: es };
+  return { PHONE: PHONE, EMAIL: EMAIL, VEHICLES: VEHICLES, MAKES: MAKES, LUXURY: LUXURY, LUXURY_FROM: LUXURY_FROM, PREMIUM_SEDAN: PREMIUM_SEDAN, PREMIUM_MAKES: PREMIUM_MAKES, PREMIUM_LARGE: PREMIUM_LARGE, CLASSES: CLASSES, TYPOS: TYPOS, VOCAB: VOCAB, TOWNS: TOWNS, en: en, es: es };
 });
