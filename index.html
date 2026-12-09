@@ -306,6 +306,31 @@ html.pc-chat-open .sticky,html.pc-typing .sticky{transform:translateY(115%);poin
   .topcall{padding:0 12px;font-size:14px;gap:6px}
   .topcall svg{width:15px;height:15px}
 }
+/* Language switch (EN | ES) */
+.lang{display:inline-flex;align-items:center;margin-left:auto;font:800 12px/1 var(--font-heading);letter-spacing:.05em;color:var(--stone)}
+.lang button{appearance:none;-webkit-appearance:none;background:none;border:0;color:inherit;font:inherit;letter-spacing:inherit;padding:0 7px;min-width:30px;min-height:44px;cursor:pointer;border-radius:6px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.lang button[aria-pressed="true"]{color:#fff;text-decoration:underline;text-decoration-color:var(--green);text-decoration-thickness:2px;text-underline-offset:6px}
+.lang button:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+.lang span{opacity:.45}
+@media (max-width:480px){
+  .topbar .wrap{gap:4px}
+  .topcall{padding:0 12px;font-size:14px;gap:0}
+  .topcall svg{display:none}
+  .lang button{padding:0 6px;min-width:28px}
+}
+@media (max-width:420px){
+  .logo{font-size:18px;gap:7px}.logo i{width:19px;height:19px}.logo i:after{top:7px;left:2.5px;right:2.5px}
+}
+@media (max-width:380px){
+  .logo i{display:none}
+  .topcall{padding:0 11px;font-size:13.5px}
+  .lang button{padding:0 5px;min-width:26px}
+}
+@media (max-width:340px){
+  .logo{font-size:16px}
+  .topcall{padding:0 8px;font-size:12.5px}
+  .lang button{padding:0 4px;min-width:24px}
+}
 </style>
 
 </head>
@@ -314,6 +339,7 @@ html.pc-chat-open .sticky,html.pc-typing .sticky{transform:translateY(115%);poin
 <header class="topbar">
   <div class="wrap">
     <a class="logo" href="#top"><i aria-hidden="true"></i>PerformCore</a>
+    <div class="lang" role="group" aria-label="Language / Idioma"><button type="button" data-lang="en" lang="en" aria-pressed="true" aria-label="English">EN</button><span aria-hidden="true">|</span><button type="button" data-lang="es" lang="es" aria-pressed="false" aria-label="Español">ES</button></div>
     <a class="topcall" href="tel:+12392969853" aria-label="Call PerformCore at (239) 296-9853"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg>(239) 296-9853</a>
   </div>
 </header>
@@ -558,7 +584,7 @@ html.pc-chat-open .sticky,html.pc-typing .sticky{transform:translateY(115%);poin
           <div><label for="q-phone">Best phone number</label><input id="q-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="(239) 555-0123"></div>
           <div><label for="q-what">Vehicle or property (optional)</label><input id="q-what" type="text" maxlength="200" placeholder="Year, make and model, address, or boat"></div>
           <div><label for="q-svc">Service</label>
-            <select id="q-svc"><option value="">Choose one</option><option>Automotive</option><option>Residential</option><option>Commercial</option><option>Marine</option><option>Not sure / a mix</option></select></div>
+            <select id="q-svc"><option value="">Choose one</option><option value="Automotive">Automotive</option><option value="Residential">Residential</option><option value="Commercial">Commercial</option><option value="Marine">Marine</option><option value="Not sure / a mix">Not sure / a mix</option></select></div>
           <div class="hp" aria-hidden="true"><label for="q-website">Website</label><input id="q-website" type="text" tabindex="-1" autocomplete="off"></div>
           <input type="hidden" id="q-existing" value="">
           <input type="hidden" id="q-shade" value="">
@@ -594,7 +620,9 @@ html.pc-chat-open .sticky,html.pc-typing .sticky{transform:translateY(115%);poin
 </nav>
 
 
+<script src="lang.js"></script>
 <script src="bot.js"></script>
+<script src="bot-es.js"></script>
 <script src="lead.js"></script>
 <script src="concierge.js"></script>
 <script>
@@ -641,13 +669,15 @@ html.pc-chat-open .sticky,html.pc-typing .sticky{transform:translateY(115%);poin
   });
 
   var f = document.getElementById("qform"), err = document.getElementById("q-err"), done = document.getElementById("qdone");
+  var LG = window.PCLang || { t: function (k) { return ({ nameErr: "Please add your name.", phoneErr: "Please add a 10-digit phone number.", sending: "Sending…", getQuote: "Get my free quote", reference: "Reference {ref}", formFail: "Couldn't send that just now. Please call (239) 296-9853.", langNote: "" })[k] || k; }, errorText: function (m) { return m; } };
+  if (window.PCLang) window.PCLang.onChange(function () { err.textContent = ""; });
   f.addEventListener("submit", function (e) {
     e.preventDefault(); err.textContent = "";
     var name = document.getElementById("q-name").value.trim(), phone = document.getElementById("q-phone").value.trim();
     var digits = phone.replace(/\D/g, ""); if (digits.length === 11 && digits[0] === "1") digits = digits.slice(1);
-    if (!name) { err.textContent = "Please add your name."; document.getElementById("q-name").focus(); return; }
-    if (digits.length !== 10) { err.textContent = "Please add a 10-digit phone number."; document.getElementById("q-phone").focus(); return; }
-    var btn = document.getElementById("q-btn"); btn.disabled = true; btn.textContent = "Sending…";
+    if (!name) { err.textContent = LG.t("nameErr"); document.getElementById("q-name").focus(); return; }
+    if (digits.length !== 10) { err.textContent = LG.t("phoneErr"); document.getElementById("q-phone").focus(); return; }
+    var btn = document.getElementById("q-btn"); btn.disabled = true; btn.textContent = LG.t("sending");
     var pretty = "(" + digits.slice(0, 3) + ") " + digits.slice(3, 6) + "-" + digits.slice(6);
     var intake = window.PC_INTAKE || {};
     var notes = [];
@@ -656,6 +686,7 @@ html.pc-chat-open .sticky,html.pc-typing .sticky{transform:translateY(115%);poin
     if (existing === "yes") notes.push("Existing tint: yes. Old tint comes off first, on the quote.");
     else if (existing === "no") notes.push("Existing tint: no.");
     if (shade) notes.push("Shade: " + shade);
+    if (LG.t("langNote")) notes.push(LG.t("langNote"));
     window.PCLead.submit({
       name: name, phone: pretty, service: document.getElementById("q-svc").value || "Not sure",
       property: document.getElementById("q-what").value.trim() || intake.vehicle || "",
@@ -663,13 +694,13 @@ html.pc-chat-open .sticky,html.pc-typing .sticky{transform:translateY(115%);poin
       page: location.href.slice(0, 300), website: document.getElementById("q-website").value
     }).then(function (j) {
       f.hidden = true; done.hidden = false;
-      if (j && j.ref) { var ref = document.getElementById("qdone-ref"); ref.hidden = false; ref.textContent = "Reference " + j.ref; }
+      if (j && j.ref) { var ref = document.getElementById("qdone-ref"); ref.hidden = false; ref.textContent = LG.t("reference", { ref: j.ref }); }
       done.focus();
     }).catch(function (ex) {
       var msg = ex && ex.message;
       var safe = msg && msg.length < 180 && !/no-api|fetch|json|network/i.test(msg);
-      err.textContent = safe ? msg : "Couldn't send that just now. Please call (239) 296-9853.";
-      btn.disabled = false; btn.textContent = "Get my free quote";
+      err.textContent = safe ? LG.errorText(msg) : LG.t("formFail");
+      btn.disabled = false; btn.textContent = LG.t("getQuote");
     });
   });
 })();

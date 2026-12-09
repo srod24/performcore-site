@@ -13,16 +13,20 @@
 
   var chatCfg = window.PC_CHAT || {};
   var person = String(chatCfg.name || "Sean").trim() || "Sean";
-  var personLabel = person + " from PerformCore";
-  function paintName(id) { var el = document.getElementById(id); if (el) el.textContent = id === "pc-sub" ? "Need a quick answer? Ask me about a job." : personLabel; }
-  paintName("pc-launch-name");
-  paintName("pc-title");
-  var subEl = document.getElementById("pc-sub");
-  if (subEl) subEl.textContent = "Text me a question. I'll keep it short.";
-  var logLabel = document.getElementById("pc-log");
-  if (logLabel) logLabel.setAttribute("aria-label", "Chat with " + personLabel);
+  // English or Spanish (lang.js). Falls back to English if lang.js is missing.
+  var L = window.PCLang || { isEs: function () { return false; }, t: function (k, v) { var d = { chatName: "{name} from PerformCore", chatSub: "Text me a question. I'll keep it short.", chatLog: "Chat with {name} from PerformCore", sentNote: "Sent. The team will call you at the number you gave.", sendFailNote: "Couldn't send that just now. Please call", voiceOn: "Voice replies on.", micAsk: "Ask by voice", micListening: "Listening, tap to stop", langNote: "", speechLang: "en-US" }; var s = d[k] || k; if (v) Object.keys(v).forEach(function (x) { s = s.split("{" + x + "}").join(v[x]); }); return s; }, onChange: function () {} };
+  function paintChatText() {
+    var label = L.t("chatName", { name: person });
+    var a = document.getElementById("pc-launch-name"); if (a) a.textContent = label;
+    var b = document.getElementById("pc-title"); if (b) b.textContent = label;
+    var subEl = document.getElementById("pc-sub"); if (subEl) subEl.textContent = L.t("chatSub");
+    var logLabel = document.getElementById("pc-log"); if (logLabel) logLabel.setAttribute("aria-label", L.t("chatLog", { name: person }));
+  }
+  paintChatText();
 
-  var bot = PCBot.create();
+  function newBot() { return (L.isEs() && window.PCBotES) ? PCBotES.create() : PCBot.create(); }
+  var bot = newBot();
+  var gen = 0;
   var asked = {};
   var transcript = [];
   var speakOn = false;
@@ -85,21 +89,21 @@
     if (label) { var l = document.createElement("div"); l.className = "pc-chips-label"; l.textContent = label; chipsEl.appendChild(l); }
     list.forEach(function (q) {
       var b = document.createElement("button");
-      b.type = "button"; b.className = "pc-chip" + (/quote/i.test(q) ? " pc-primary" : ""); b.textContent = q;
+      b.type = "button"; b.className = "pc-chip" + (/quote|cotiz/i.test(q) ? " pc-primary" : ""); b.textContent = q;
       b.addEventListener("click", function () { send(q); });
       chipsEl.appendChild(b);
     });
   }
   function speak(text) {
     if (!speakOn || !("speechSynthesis" in window)) return;
-    try { window.speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(plain(text)); u.lang = "en-US"; u.rate = 1.02; window.speechSynthesis.speak(u); } catch (e) {}
+    try { window.speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(plain(text)); u.lang = L.t("speechLang"); u.rate = 1.02; window.speechSynthesis.speak(u); } catch (e) {}
   }
 
   function applyIntake(info) {
     if (!info) return;
     window.PC_INTAKE = info;
     var what = document.getElementById("q-what");
-    if (what && info.vehicle) what.value = info.vehicle;
+    if (what && info.vehicle) { what.value = info.vehicle; window.__pcChatFilledWhat = true; }
     var svc = document.getElementById("q-svc");
     if (svc && info.vehicle && !svc.value) svc.value = "Automotive";
     var ex = document.getElementById("q-existing");
@@ -109,15 +113,16 @@
   }
   function saveLead(lead) {
     var info = window.PC_INTAKE || {};
+    var langNote = L.t("langNote");
     var body = {
       name: lead.name, phone: lead.phone, service: lead.interest, topics: lead.topics,
-      property: info.vehicle || "", details: info.details || "",
+      property: info.vehicle || "", details: [info.details || "", langNote].filter(Boolean).join(" "),
       source: person + " chat", transcript: transcript.slice(-14).join("\n"),
       page: location.href.slice(0, 300)
     };
     return window.PCLead.submit(body)
-      .then(function () { addNote("Sent. The team will call you at the number you gave."); })
-      .catch(function () { addNote('Couldn\'t send that just now. Please call <a href="tel:+12392969853">(239) 296-9853</a>.'); });
+      .then(function () { addNote(esc(L.t("sentNote"))); })
+      .catch(function () { addNote(esc(L.t("sendFailNote")) + ' <a href="tel:+12392969853">(239) 296-9853</a>.'); });
   }
 
   function send(text) {
@@ -136,6 +141,7 @@
   function showReplies(r) {
     var parts = (r.messages && r.messages.length) ? r.messages.slice() : [r.text];
     var i = 0;
+    var myGen = gen;
     function step() {
       var typing = document.createElement("div");
       typing.className = "pc-msg pc-bot";
@@ -149,6 +155,7 @@
       var wait = reduce ? 20 : Math.min(850, 380 + Math.min(String(parts[i] || "").length, 90) * 4);
       setTimeout(function () {
         row.remove();
+        if (myGen !== gen) return; // the language changed and the chat restarted
         addMsg("bot", parts[i]);
         speak(parts[i]);
         i++;
@@ -174,11 +181,11 @@
     micBtn.addEventListener("click", function () {
       if (rec) { try { rec.stop(); } catch (e) {} return; }
       try {
-        rec = new SR(); rec.lang = "en-US"; rec.interimResults = false; rec.maxAlternatives = 1;
+        rec = new SR(); rec.lang = L.t("speechLang"); rec.interimResults = false; rec.maxAlternatives = 1;
         rec.onresult = function (ev) { var t = ev.results[0][0].transcript; send(t); };
-        rec.onend = function () { rec = null; micBtn.classList.remove("pc-listening"); micBtn.setAttribute("aria-label", "Ask by voice"); };
+        rec.onend = function () { rec = null; micBtn.classList.remove("pc-listening"); micBtn.setAttribute("aria-label", L.t("micAsk")); };
         rec.onerror = function () { rec = null; micBtn.classList.remove("pc-listening"); };
-        micBtn.classList.add("pc-listening"); micBtn.setAttribute("aria-label", "Listening, tap to stop");
+        micBtn.classList.add("pc-listening"); micBtn.setAttribute("aria-label", L.t("micListening"));
         rec.start();
       } catch (e) { rec = null; micBtn.classList.remove("pc-listening"); }
     });
@@ -189,16 +196,33 @@
       speakOn = !speakOn;
       spkBtn.classList.toggle("pc-on", speakOn);
       spkBtn.setAttribute("aria-pressed", speakOn ? "true" : "false");
-      if (speakOn) { try { var u = new SpeechSynthesisUtterance("Voice replies on."); u.lang = "en-US"; window.speechSynthesis.speak(u); } catch (e) {} }
+      if (speakOn) { try { var u = new SpeechSynthesisUtterance(L.t("voiceOn")); u.lang = L.t("speechLang"); window.speechSynthesis.speak(u); } catch (e) {} }
       else { try { window.speechSynthesis.cancel(); } catch (e) {} }
     });
   }
 
   // Two short texts, ready when the panel opens. Not included in a later lead transcript.
-  var g = bot.greeting();
-  (g.messages || [g.text]).forEach(function (p) { addMsg("bot", p); });
-  setChips([], "");
-  transcript.length = 0;
+  function greet() {
+    var g = bot.greeting();
+    (g.messages || [g.text]).forEach(function (p) { addMsg("bot", p); });
+    setChips([], "");
+    transcript.length = 0;
+  }
+  greet();
+
+  // Switching language restarts the chat in the new language.
+  L.onChange(function () {
+    gen++; busy = false;
+    log.innerHTML = ""; chipsEl.innerHTML = ""; asked = {};
+    window.PC_INTAKE = null;
+    var what = document.getElementById("q-what"), ex = document.getElementById("q-existing"), sh = document.getElementById("q-shade");
+    if (ex) ex.value = ""; if (sh) sh.value = "";
+    if (what && window.__pcChatFilledWhat) { what.value = ""; window.__pcChatFilledWhat = false; }
+    bot = newBot();
+    paintChatText();
+    if (speakOn) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    greet();
+  });
 
   var launch = document.getElementById("pc-launch");
   var closeBtn = document.getElementById("pc-close");
