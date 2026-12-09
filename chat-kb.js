@@ -53,7 +53,7 @@
   ];
   var MAKES = ["toyota", "honda", "ford", "chevy", "chevrolet", "gmc", "dodge", "jeep", "nissan", "hyundai", "kia", "subaru", "mazda", "volkswagen", "vw",
     "bmw", "mercedes", "benz", "audi", "lexus", "acura", "infiniti", "cadillac", "lincoln", "buick", "chrysler", "tesla", "rivian", "lucid", "porsche",
-    "volvo", "land rover", "jaguar", "mini cooper", "mitsubishi", "genesis", "alfa romeo", "maserati", "polestar", "ferrari", "lamborghini", "bentley", "rolls royce"];
+    "volvo", "land rover", "jaguar", "mini cooper", "mitsubishi", "genesis", "alfa romeo", "maserati", "polestar", "ferrari", "lamborghini", "bentley", "rolls royce", "mclaren", "aston martin", "bugatti", "lotus", "koenigsegg", "pagani"];
   // Vehicle classes by language: [pattern, en label, es label, class]
   var CLASSES = [
     ["sedan|sedans", "sedan", "sedán", "car"], ["coupe", "coupe", "coupé", "car"], ["convertible", "convertible", "convertible", "car"], ["hatchback", "hatchback", "hatchback", "car"],
@@ -62,6 +62,23 @@
     ["camioneta|camionetas", "SUV", "camioneta", "suv"],
     ["rv|motorhome|motor home|camper", "RV", "RV", "rv"],
     ["car|cars|ride|vehicle|vehicles|auto|autos|carro|carros|coche|coches|vehiculo|vehiculos|automovil", "car", "carro", "car"]
+  ];
+  // ---------- EDIT ME: exotic / high-end luxury vehicles (Sean 4:25 PM Dec 9: "charge more") ----------
+  // These never get the regular "starting at" car price. The chat says they are priced higher and Sean
+  // gives the exact price on a free quote. Add or remove entries here (regex pieces, normalized text:
+  // lowercase, no accents). Plain BMW, Mercedes, Audi and Lexus models are NOT on this list.
+  // LUXURY_FROM: leave "" until Sean sets a number. Fill it (e.g. "$500") and the chat will say "starting at $500".
+  var LUXURY_FROM = "";
+  var LUXURY = [
+    "ferrari", "lamborghini", "lambo", "mclaren", "porsche", "bentley", "rolls[ -]?royce", "aston[ -]?martin",
+    "maserati", "bugatti", "lotus", "koenigsegg", "pagani",
+    "mercedes g[ -]?(class|wagon)", "g[ -]?wagon", "g[ -]?class", "g ?5[05]0", "g ?6[3]", "amg[ -]?gt", "maybach",
+    "range[ -]?rover",
+    "audi r8", "\\br8\\b",
+    "bmw (i8|m8)", "\\bi8\\b", "\\bm8\\b",
+    "corvette (z06|zr1)", "\\b(z06|zr1)\\b",
+    "lucid( air| gravity)?",
+    "exotic", "exotics", "luxury", "high[ -]?end", "supercar", "exotico", "exoticos", "de lujo", "lujo"
   ];
   // Common typos, fixed before anything else reads the message.
   var TYPOS = {
@@ -150,6 +167,7 @@
     fact: {
       auto: "Full tint starts at $275 for a sedan or coupe, $325 for an SUV or pickup, and $375 for a large SUV or van. The two front windows start at $150. Car work is by appointment at our shop.",
       removal: "We take off old tint (bubbling, peeling or purple film) and replace it. Sean gives you the exact price for removal on a free quote.",
+      luxury: "Exotic and luxury vehicles are priced higher. They take extra care and time, so Sean gives you the exact price on a free quote.",
       priceClass: { sedan: "Price goes by vehicle size: full tint on a sedan or coupe starts at $275.", suv: "Price goes by vehicle size: full tint on an SUV or pickup starts at $325.", large: "Price goes by vehicle size: full tint on a large SUV or van starts at $375.", fronts: "They start at $150." },
       tesla: "Yes, we tint Teslas.",
       sunroof: "Sean will confirm the roof on your quote.",
@@ -253,6 +271,7 @@
     fact: {
       auto: "El polarizado completo empieza en $275 para un sedán o coupé, $325 para una SUV o pickup y $375 para una SUV grande o van. Las dos ventanas de enfrente empiezan en $150. Los carros se hacen con cita en nuestro taller.",
       removal: "Quitamos el polarizado viejo (con burbujas, despegado o morado) y lo reemplazamos. Sean te da el precio exacto de la remoción en una cotización gratis.",
+      luxury: "Los vehículos exóticos y de lujo tienen un precio más alto. Necesitan más cuidado y tiempo, así que Sean te da el precio exacto en una cotización gratis.",
       priceClass: { sedan: "El precio va según el tamaño del vehículo: el polarizado completo de un sedán o coupé empieza en $275.", suv: "El precio va según el tamaño del vehículo: el polarizado completo de una SUV o pickup empieza en $325.", large: "El precio va según el tamaño del vehículo: el polarizado completo de una SUV grande o van empieza en $375.", fronts: "Empiezan en $150." },
       tesla: "Sí, polarizamos Teslas.",
       sunroof: "Sean te confirma lo del techo en tu cotización.",
@@ -317,5 +336,5 @@
     }
   };
 
-  return { PHONE: PHONE, EMAIL: EMAIL, VEHICLES: VEHICLES, MAKES: MAKES, CLASSES: CLASSES, TYPOS: TYPOS, VOCAB: VOCAB, TOWNS: TOWNS, en: en, es: es };
+  return { PHONE: PHONE, EMAIL: EMAIL, VEHICLES: VEHICLES, MAKES: MAKES, LUXURY: LUXURY, LUXURY_FROM: LUXURY_FROM, CLASSES: CLASSES, TYPOS: TYPOS, VOCAB: VOCAB, TOWNS: TOWNS, en: en, es: es };
 });

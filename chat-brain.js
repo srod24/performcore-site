@@ -144,7 +144,7 @@
       var after = t.slice(t.indexOf(mk[0]) + mk[0].length).trim().split(" ")[0] || "";
       var stop = /^(and|with|for|to|that|it|please|y|con|para|el|la|de|car|truck|suv|carro|windows?|tint|polarizado)$/;
       var lab = cap(mk[0]) + (after && !stop.test(after) && !/^\d{1,2}%?$/.test(after) ? " " + cap(after) : "");
-      lab = lab.replace(/^Vw\b/, "VW").replace(/^Bmw\b/, "BMW").replace(/^Gmc\b/, "GMC").replace(/^Chevrolet\b/, "Chevy");
+      lab = lab.replace(/^Mclaren\b/, "McLaren").replace(/^Vw\b/, "VW").replace(/^Bmw\b/, "BMW").replace(/^Gmc\b/, "GMC").replace(/^Chevrolet\b/, "Chevy");
       return { label: lab, cls: "car", makeOnly: true };
     }
     return null;
@@ -297,6 +297,7 @@
       else if (p.veh && !B.model) B.model = p.veh.label;
       if (p.veh && p.veh.cls && !B.cls) B.cls = p.veh.cls;
       if (p.cls && !B.clsLabel && !(p.veh && !p.veh.makeOnly)) { B.clsLabel = p.cls.label; B.cls = B.cls || p.cls.cls; }
+      if (LUX_RE.test(p.t)) B.luxury = true;
       if (p.year) B.year = p.year;
       if (p.goal) B.goal = p.goal;
       if (p.pct) B.pct = p.pct;
@@ -356,8 +357,19 @@
 
     // Retail "starting at" prices (Sean 3:51 PM Dec 9): sedan/coupe $275, SUV/pickup $325, large SUV/van $375, two front windows $150.
     var LARGE_RE = rx("suburban|expedition|tahoe|yukon|escalade|sequoia|navigator|armada|wagoneer|grand wagoneer|land cruiser|qx80");
+
+    // Exotic / high-end luxury list lives in chat-kb.js (LUXURY). Remembered for the whole chat.
+    var LUX_RE = new RegExp("(^|\\s)(" + (K.LUXURY || ["ferrari"]).join("|") + ")(\\s|$)");
+    function luxuryText() {
+      var from = K.LUXURY_FROM || "";
+      if (!from) return S.fact.luxury;
+      return lang === "es" ? "Los vehículos exóticos y de lujo empiezan en " + from + ". Sean te da el precio exacto en una cotización gratis."
+                           : "Exotic and luxury vehicles start at " + from + ". Sean gives you the exact price on a free quote.";
+    }
+
     function autoPriceText() {
       var sc = B.scope;
+      if (B.luxury) { B.facts.auto = 1; B.facts.luxurySaid = 1; return luxuryText(); }
       if (sc.indexOf("removal") >= 0 || sc.indexOf("strip") >= 0) return null;
       if (sc.indexOf("fronts") >= 0 && sc.indexOf("full") < 0) return S.fact.priceClass.fronts;
       if ((sc.indexOf("rear") >= 0 || sc.indexOf("sides") >= 0) && sc.indexOf("full") < 0) return null;
@@ -375,7 +387,7 @@
       if (B.div !== "auto" || B.facts.heatAuto || B.facts.ceramic || !B.facts.auto) return r;
       if (B.scope.indexOf("removal") >= 0 || B.scope.indexOf("strip") >= 0) return r;
       var msgs = (r.messages || [r.text]).slice();
-      if (!msgs.some(function (m) { return /\$\d/.test(m); })) return r;
+      if (!B.facts.luxurySaid && !msgs.some(function (m) { return /\$\d/.test(m); })) return r;
       B.facts.ceramic = 1;
       msgs.splice(1, 0, S.fact.ceramic);
       return out(msgs, r.quick, { lead: r.lead, intake: r.intake });
