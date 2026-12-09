@@ -148,8 +148,9 @@
     comAck: { office: "Your office", storefront: "A storefront", restaurant: "A restaurant", gym: "A gym", building: "A commercial building", business: "Your business" },
     marAck: "Your boat, got it.",
     fact: {
-      auto: "Car tint has a starting price for each vehicle size, and Sean gives you your exact price on a free quote. Car work is by appointment at our shop.",
-      removal: "We take off old tint (bubbling, peeling or purple film) and replace it, and removal is priced on your quote.",
+      auto: "Full tint starts at $275 for a sedan or coupe, $325 for an SUV or pickup, and $375 for a large SUV or van. The two front windows start at $150. Car work is by appointment at our shop.",
+      removal: "We take off old tint (bubbling, peeling or purple film) and replace it. Sean gives you the exact price for removal on a free quote.",
+      priceClass: { sedan: "Price goes by vehicle size: full tint on a sedan or coupe starts at $275.", suv: "Price goes by vehicle size: full tint on an SUV or pickup starts at $325.", large: "Price goes by vehicle size: full tint on a large SUV or van starts at $375.", fronts: "They start at $150." },
       tesla: "Yes, we tint Teslas.",
       sunroof: "Sean will confirm the roof on your quote.",
       two: "Happy to do both. Each one is priced by vehicle size on your free quote.",
@@ -159,9 +160,9 @@
       com: "We do offices, gyms and plazas, plus storefront glass, scheduled around your business hours, with a free site visit and a written quote that lists every window.",
       mar: "We do boat windshields and cabin glass, and your written quote is free.",
       quoteAfter: "Sean gives you the exact number on a free written quote.",
-      reflective: "For homes we also do reflective film: it cuts the sun's glare and heat coming in, and gives you daytime privacy with a mirror look from outside. See it on a real job: Reflective film, Naples-area home, on this page.",
+      reflective: "For homes we also do reflective film: it cuts the sun's glare and heat coming in, and gives you daytime privacy with a mirror look from outside. See it on a real job: Cooler inside, private by day, clear view out, on this page.",
       curtains: "Sean will confirm the side curtains on your quote.",
-      size: "Yes, price goes by vehicle size, with a starting price for each size, so a bigger SUV costs more than a sedan. Sean gives you the exact price on a free quote.",
+      size: "Yes, price goes by vehicle size: full tint starts at $275 for a sedan or coupe, $325 for an SUV or pickup, and $375 for a large SUV or van. Sean gives you the exact price on a free quote.",
       heat: "Rooms that bake in the afternoon stay cooler, and the AC runs less.",
       glare: "Film cuts glare, so screens are easy to see even when the sun hits the glass.",
       privacy: "We have daytime privacy films for street-facing glass.",
@@ -206,10 +207,10 @@
       dealer: "Sean handles shop accounts himself. Leave your name and number and he'll call you.",
       discount: "Quotes are free and priced up front. Call or text Sean at " + PHONE + " or email " + EMAIL + " and he'll go over it with you.",
       photos: "Scroll to \"Real work on real cars, buildings and boats\" on this page to see our work.",
-      reflective: "Yes, we do reflective film for homes. It cuts the sun's glare and heat coming in, and gives you daytime privacy with a mirror look from outside. See it on a real job: Reflective film, Naples-area home, on this page. Price is quote only: Sean measures for free and gives you the exact number.",
+      reflective: "Yes, we do reflective film for homes. It cuts the sun's glare and heat coming in, and gives you daytime privacy with a mirror look from outside. See it on a real job: Cooler inside, private by day, clear view out, on this page. Price is quote only: Sean measures for free and gives you the exact number.",
       why: "Our promise: the most thorough window tint in Naples, guaranteed, or we redo it free. We measure first, put every window on a written quote, and walk the job with you after. You can see our work on this page.",
       about: "PerformCore is based in Naples and tints homes, buildings, vehicles and boats across Collier and Lee counties. For Sean's story, call or text him at " + PHONE + " or email " + EMAIL + ".",
-      ballpark: "Each vehicle size has a starting price, but I don't want to guess yours. Sean gives you the exact number on a free quote."
+      ballpark: "Full tint starts at $275 for a sedan or coupe, $325 for an SUV or pickup, and $375 for a large SUV or van. Sean gives you the exact number on a free quote."
     }
   };
 
@@ -250,8 +251,9 @@
     comAck: { office: "Tu oficina", storefront: "Una vitrina de negocio", restaurant: "Un restaurante", gym: "Un gimnasio", building: "Un edificio comercial", business: "Tu negocio" },
     marAck: "Tu bote, perfecto.",
     fact: {
-      auto: "El polarizado de carros tiene un precio inicial según el tamaño del vehículo, y Sean te da tu precio exacto en una cotización gratis. Los carros se hacen con cita en nuestro taller.",
-      removal: "Quitamos el polarizado viejo (con burbujas, despegado o morado) y lo reemplazamos; la remoción va en tu cotización.",
+      auto: "El polarizado completo empieza en $275 para un sedán o coupé, $325 para una SUV o pickup y $375 para una SUV grande o van. Las dos ventanas de enfrente empiezan en $150. Los carros se hacen con cita en nuestro taller.",
+      removal: "Quitamos el polarizado viejo (con burbujas, despegado o morado) y lo reemplazamos. Sean te da el precio exacto de la remoción en una cotización gratis.",
+      priceClass: { sedan: "El precio va según el tamaño del vehículo: el polarizado completo de un sedán o coupé empieza en $275.", suv: "El precio va según el tamaño del vehículo: el polarizado completo de una SUV o pickup empieza en $325.", large: "El precio va según el tamaño del vehículo: el polarizado completo de una SUV grande o van empieza en $375.", fronts: "Empiezan en $150." },
       tesla: "Sí, polarizamos Teslas.",
       sunroof: "Sean te confirma lo del techo en tu cotización.",
       two: "Con gusto hacemos los dos. Cada uno se cotiza según el tamaño del vehículo, gratis.",
@@ -261,9 +263,9 @@
       com: "Hacemos oficinas, gimnasios y plazas, además de vitrinas de negocios, según el horario de tu negocio, con visita gratis y una cotización por escrito que lista cada ventana.",
       mar: "Hacemos parabrisas y vidrios de cabina de botes, y la cotización por escrito es gratis.",
       quoteAfter: "Sean te da el número exacto en una cotización gratis por escrito.",
-      reflective: "Para casas también tenemos película reflectiva: reduce el reflejo y el calor del sol que entra, y te da privacidad de día con un acabado de espejo por fuera. Míralo en un trabajo real: Película reflectiva, casa en el área de Naples, en esta página.",
+      reflective: "Para casas también tenemos película reflectiva: reduce el reflejo y el calor del sol que entra, y te da privacidad de día con un acabado de espejo por fuera. Míralo en un trabajo real: Más fresco adentro, privacidad de día y la vista siempre clara, en esta página.",
       curtains: "Sean te confirma lo de las cortinas laterales en tu cotización.",
-      size: "Sí, el precio va según el tamaño del vehículo, con un precio inicial para cada tamaño, así que una SUV grande cuesta más que un sedán. Sean te da el precio exacto en una cotización gratis.",
+      size: "Sí, el precio va según el tamaño del vehículo: el polarizado completo empieza en $275 para un sedán o coupé, $325 para una SUV o pickup y $375 para una SUV grande o van. Sean te da el precio exacto en una cotización gratis.",
       heat: "Los cuartos que se calientan en la tarde se mantienen más frescos y el aire acondicionado trabaja menos.",
       glare: "La película reduce el reflejo, así que las pantallas se ven bien aunque el sol pegue en el vidrio.",
       privacy: "Tenemos películas de privacidad para el día, para vidrios que dan a la calle.",
@@ -308,10 +310,10 @@
       dealer: "Sean maneja las cuentas de talleres él mismo. Déjame tu nombre y número y te llama.",
       discount: "Las cotizaciones son gratis y con precio por adelantado. Llama o manda texto a Sean al " + PHONE + " o escribe a " + EMAIL + " y lo ven juntos.",
       photos: "Baja a \"Trabajo real en carros, edificios y botes de verdad\" en esta página para ver nuestro trabajo.",
-      reflective: "Sí, tenemos película reflectiva para casas. Reduce el reflejo y el calor del sol que entra, y te da privacidad de día con un acabado de espejo por fuera. Míralo en un trabajo real: Película reflectiva, casa en el área de Naples, en esta página. El precio es solo por cotización: Sean mide gratis y te da el número exacto.",
+      reflective: "Sí, tenemos película reflectiva para casas. Reduce el reflejo y el calor del sol que entra, y te da privacidad de día con un acabado de espejo por fuera. Míralo en un trabajo real: Más fresco adentro, privacidad de día y la vista siempre clara, en esta página. El precio es solo por cotización: Sean mide gratis y te da el número exacto.",
       why: "Nuestra promesa: el polarizado de ventanas más completo de Naples, garantizado, o lo rehacemos gratis. Medimos primero, ponemos cada ventana en una cotización por escrito y revisamos el trabajo contigo al final. Puedes ver nuestro trabajo en esta página.",
       about: "PerformCore está en Naples y polariza casas, edificios, vehículos y botes en los condados de Collier y Lee. Para conocer más de Sean, llámalo o mándale texto al " + PHONE + " o escribe a " + EMAIL + ".",
-      ballpark: "Cada tamaño de vehículo tiene un precio inicial, pero no quiero adivinar el tuyo. Sean te da el número exacto en una cotización gratis."
+      ballpark: "El polarizado completo empieza en $275 para un sedán o coupé, $325 para una SUV o pickup y $375 para una SUV grande o van. Sean te da el número exacto en una cotización gratis."
     }
   };
 

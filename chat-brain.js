@@ -70,7 +70,7 @@
     com: rx("office|offices|storefronts?|store front|stores?|restaurants?|gym|plaza|commercial|business|businesses|buildings?|salon|clinic|warehouse|dealership|church|school|hotel|retail|lobby|tenants?|bank|showroom|oficinas?|negocios?|tiendas?|local comercial|mi local|restaurante|gimnasio|comercial|edificios?|clinica|bodega|iglesia|escuela|consultorio|vitrinas?"),
     ws: rx("windshields?|windscreens?|parabrisas?"),
     strip: rx("sun ?strip|visor( strip)?|eyebrow|brow strip|windshield strip|franja|visera|ceja"),
-    fronts: rx("fronts|front (two|2|windows?|doors?|sides?|side windows?|glass)|(two|2) front( windows| doors)?|driver and passenger|ventanas de (enfrente|adelante)|vidrios (de )?(enfrente|adelante)|vidrios delanteros|(ventanas|puertas) delanteras|(las|los) (dos )?de (enfrente|adelante)|delanteras|delanteros|de enfrente"),
+    fronts: rx("fronts|front (two|2|windows?|doors?|sides?|side windows?|glass)|(two|2) front( windows| doors)?|driver and passenger|(two|2)[- ]?doors?|ventanas de (enfrente|adelante)|(dos|2) puertas|vidrios (de )?(enfrente|adelante)|vidrios delanteros|(ventanas|puertas) delanteras|(las|los) (dos )?de (enfrente|adelante)|delanteras|delanteros|de enfrente"),
     rear: rx("back (window|windows|glass|windshield)|rear (window|windows|glass|windshield)|rears|back half|ventana de atras|vidrio de atras|medallon|vidrio trasero|ventanas? traseras?|de atras"),
     full: rx("full (tint|car|vehicle|job|set|truck|suv|thing)|whole (car|truck|suv|vehicle|thing|ride|van)|all (the |my |of the )?(windows|glass|windos)|all around|all the way around|every window|everything|entire (car|vehicle|truck|suv)|all of (it|them)|sides and (back|rear)|completo|completa|todo el (carro|coche|vehiculo|auto|camion)|toda la (camioneta|troca)|todas las ventanas|todos los vidrios"),
     fullWord: /\bfull\b(?! size)/,
@@ -96,7 +96,7 @@
     question: /^\s*(how|what|whats|do|does|did|can|could|is|are|will|would|why|when|where|which|should|any|cuanto|cuanta|cuantos|que|como|puedo|pueden|puede|tienen|hacen|es|son|cual|cuales|donde|cuando|aceptan|dan|ofrecen|trabajan)\b/,
     law: rx("legal|illegal|law|laws|ticket|tickets|allowed|florida|limits?|vlt|ley|leyes|legales?|permitido|multa"),
     serviceQ: /^\s*(do|can|will|does) (you|yall|y all|u|your team|performcore)( guys)? (do|tint|work on|service|handle|install|film|offer)\b|^\s*(hacen|pueden polarizar|polarizan|trabajan con|trabajan en)\b/,
-    priceQ: rx("how much|price|prices|pricing|cost|costs|quote|estimate|rates?|charge|cuanto (cuesta|cobran|sale|es)|precio|precios|costo|cotizacion"),
+    priceQ: rx("how much|price|prices|pricing|cost|costs|quote|estimate|rates?|charge|cuanto (cuesta|cobran|sale|es|por|vale)|precio|precios|costo|cotizacion"),
     yesno: /^ (yes|yeah|yep|yup|sure|ok|okay|no|nope|nah|si|claro|vale|dale|no gracias) $/,
     // topics
     complaint: rx("not happy|unhappy|disappointed|refund|rip ?off|ripped off|complain\\w*|scam|bad job|messed up|ruined|scratched my|damaged my|nobody called|no one called|never called (me )?back|didnt call|never showed|no show|lawyer|bbb|who do i talk to|speak (to|with) (a manager|the owner|someone in charge)|talk to (a manager|the owner)|no estoy content[oa]|mal trabajo|queja|reembolso|estafa|danaron|rayaron|nadie me (llamo|contesto)|con quien hablo"),
@@ -353,17 +353,51 @@
     }
     function factOnce(key) { if (B.facts[key]) return null; B.facts[key] = 1; return S.fact[key]; }
 
+
+    // Retail "starting at" prices (Sean 3:51 PM Dec 9): sedan/coupe $275, SUV/pickup $325, large SUV/van $375, two front windows $150.
+    var LARGE_RE = rx("suburban|expedition|tahoe|yukon|escalade|sequoia|navigator|armada|wagoneer|grand wagoneer|land cruiser|qx80");
+    function autoPriceText() {
+      var sc = B.scope;
+      if (sc.indexOf("removal") >= 0 || sc.indexOf("strip") >= 0) return null;
+      if (sc.indexOf("fronts") >= 0 && sc.indexOf("full") < 0) return S.fact.priceClass.fronts;
+      if ((sc.indexOf("rear") >= 0 || sc.indexOf("sides") >= 0) && sc.indexOf("full") < 0) return null;
+      var label = norm((B.model || "") + " " + (B.clsLabel || ""));
+      if (B.cls === "rv") return null;
+      if (B.cls === "van" || LARGE_RE.test(label)) return S.fact.priceClass.large;
+      if (B.cls === "suv" || B.cls === "truck" || B.cls === "hd") return S.fact.priceClass.suv;
+      if (B.cls === "car" && /\b(sedan|coupe|convertible|hatchback)\b/.test(label)) return S.fact.priceClass.sedan;
+      if (B.cls === "car" && B.model && !/\b(car|carro|coche)\b/.test(norm(B.model))) return S.fact.priceClass.sedan;
+      return S.fact.auto;
+    }
+
+    function ceramicSoon(r) {
+      // Follow a "starting at" car price with the ceramic upsell (once per chat), before the next question.
+      if (B.div !== "auto" || B.facts.heatAuto || B.facts.ceramic || !B.facts.auto) return r;
+      if (B.scope.indexOf("removal") >= 0 || B.scope.indexOf("strip") >= 0) return r;
+      var msgs = (r.messages || [r.text]).slice();
+      if (!msgs.some(function (m) { return /\$\d/.test(m); })) return r;
+      B.facts.ceramic = 1;
+      msgs.splice(1, 0, S.fact.ceramic);
+      return out(msgs, r.quick, { lead: r.lead, intake: r.intake });
+    }
     function routeAuto(p) {
+      var r = routeAutoCore(p);
+      return ceramicSoon(r);
+    }
+    function routeAutoAfter(parts) {
+      return ceramicSoon(routeAutoAfterCore(parts));
+    }
+    function routeAutoCore(p) {
       var parts = [ackAuto()];
       var f = null;
       if (p.scopes.indexOf("removal") >= 0) f = factOnce("removal");
       else if (p.scopes.indexOf("sunroof") >= 0) f = factOnce("sunroof");
       if (!f && /tesla|cybertruck/i.test(B.model || "")) f = factOnce("tesla");
-      if (!f && p.priceQ) f = S.fact.auto;
+      if (!f && p.priceQ) f = autoPriceText();
       if (!f && p.two) f = factOnce("two");
       if (!f && p.dark && !p.law) f = factOnce("dark");
       if (!f && p.goal === "heat") f = factOnce("heatAuto");
-      if (!f && (p.priceQ || !B.facts.auto)) f = factOnce("auto");
+      if (!f && (p.priceQ || !B.facts.auto)) { f = autoPriceText(); if (f) B.facts.auto = 1; }
       if (f) parts[0] = parts[0] + " " + f;
       var specific = !!(B.model || ctx.ymm);
       if (B.two && !B.twoDone) { B.pend = "two"; parts.push(S.ask.two); return out(parts, []); }
@@ -434,7 +468,7 @@
       }
       return leadOffer([ack]);
     }
-    function routeAutoAfter(parts) {
+    function routeAutoAfterCore(parts) {
       var specific = !!(B.model || ctx.ymm);
       if ((B.scope.length && specific) || B.answers >= 2) return leadOffer(parts);
       if (!B.scope.length) { B.pend = "scope"; parts.push(S.ask.scope); return out(parts, S.scopeChips); }
@@ -616,8 +650,8 @@
       // 6. The first-answer router and follow-ups.
       var routerTurn = B.turns === 1 || B.pend || B.div;
       var statement = !p.q;
-      if (p.slots && (statement || p.serviceQ || (p.div === "auto" && (p.scopes.length || p.veh || p.two)) || (p.priceQ && (p.scopes.length || p.veh)))) {
-        if (p.priceQ && p.div === "auto" && !p.scopes.length && !p.veh && !p.two && !B.div) return sideQuestion(text, original);
+      if (p.slots && (statement || p.serviceQ || (p.div === "auto" && (p.scopes.length || p.veh || p.two)) || (p.priceQ && (p.scopes.length || p.veh || p.cls || p.auto)))) {
+        // Car price questions go through the router so they get the retail "starting at" prices.
         return route(p);
       }
       if ((p.unsure || p.generic) && (!p.q || p.unsure) && !p.law && (routerTurn || !ctx.svc)) {

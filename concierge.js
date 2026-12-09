@@ -42,7 +42,7 @@
       .replace(/hello@performcoregroup\.com/g, '<a href="mailto:hello@performcoregroup.com">hello@performcoregroup.com</a>')
       .replace(/free quote form/g, '<a href="#quote">free quote form</a>')
       .replace(/formulario de cotización gratis/g, '<a href="#quote">formulario de cotización gratis</a>')
-      .replace(/Reflective film, Naples-area home|Película reflectiva, casa en el área de Naples/g, '<a href="#home-reflective">$&</a>')
+      .replace(/Cooler inside, private by day, clear view out|Más fresco adentro, privacidad de día y la vista siempre clara|Reflective film, Naples-area home|Película reflectiva, casa en el área de Naples/g, '<a href="#home-reflective">$&</a>')
       .replace(/\n/g, "<br>");
   }
   function plain(s) { return String(s).replace(/\*\*/g, "").replace(/•/g, "").replace(/\n+/g, ". ").replace(/\s+/g, " ").replace(/\bVLT\b/g, "V L T").replace(/AS-1/g, "A S 1"); }
