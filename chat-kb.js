@@ -104,6 +104,17 @@
     windshieldTruckLow: "$275",  // full-size truck windshield (standard $175 to $200)
     windshieldTruckHigh: "$300"
   };
+  // ---------- Standard film "starting at" prices as numbers (used by the step-by-step qualify flow) ----------
+  // These must match the sentences in fact.priceClass / fact.auto below (the tests check that they do).
+  var STANDARD = {
+    sedan: "$275", suv: "$325", large: "$375",   // full tint (premium-make sedans use PREMIUM_SEDAN, exotics LUXURY_FROM)
+    fronts: "$150",                              // two front windows
+    windshield: "$150",                          // cars, SUVs, small/midsize trucks
+    windshieldFullLow: "$175", windshieldFullHigh: "$200",   // full-size trucks
+    windshieldHeavy: "$200"                      // heavy-duty trucks (F-250 and bigger)
+  };
+  // Shade choices offered as quick replies (Sean 5:09 PM Dec 9).
+  var SHADES = ["70%", "50%", "35%", "20%", "15%", "5%"];
   // Common typos, fixed before anything else reads the message.
   var TYPOS = {
     tnt: "tint", tnit: "tint", tinit: "tint", tient: "tint", tinted: "tinted", tnted: "tinted", tintd: "tinted",
@@ -212,6 +223,37 @@
       general: "Film helps with heat, glare, UV fading and privacy.",
       ceramic: "We start you with our standard film. Want it cooler without going darker? Ceramic is the upgrade: it blocks more heat, takes strain off the AC and still blocks UV."
     },
+    // Step-by-step qualify flow (Sean 5:09 PM Dec 9): vehicle, how dark, what and which shade, standard or ceramic, then the price.
+    flow: {
+      intro: "Sure thing. I'll ask a few quick questions so Sean can price it right.",
+      ack: "Your {v}, got it. I'll price it by vehicle size once I know what you want done.",
+      ymmAgain: "I need the year, make and model. Like a 2022 Toyota Tundra.",
+      classAsk: "Is it a sedan or coupe, an SUV or pickup, or a large SUV or van?",
+      classChips: ["Sedan or coupe", "SUV or pickup", "Large SUV or van"],
+      shadeAsk: "How dark do you want to go?",
+      shadeAgain: "Pick a shade, like 35%, or tell me you're not sure and Sean will go over shades with you.",
+      shadeSet: "{shade}, got it.",
+      shadeNone: "No problem, Sean will go over shades with you.",
+      partsAsk: "What do you want done? Full car, two front windows, windshield, or old tint removal? You can give each one its own shade, like \u201cfull car 20%, windshield 35%\u201d.",
+      partsChips: ["Full car", "Two front windows", "Windshield", "Remove old tint"],
+      soFar: "So far: {list}.",
+      moreAsk: "Anything else to add? You can also change a shade, like \u201cwindshield 35%\u201d.",
+      doneChip: "That's everything",
+      sameChip: "Same shade",
+      partAsk: { full: "What shade for the full car?", fronts: "What shade for the two front windows?", ws: "What shade for the windshield?", rear: "What shade for the back window?", sides: "What shade for the side windows?", sunroof: "What shade for the sunroof?", strip: "What shade for the windshield strip?" },
+      filmAsk: "Standard film or ceramic?",
+      filmChips: ["Standard film", "Ceramic"],
+      filmAgain: "Which one: standard film or ceramic? Or say \u201cboth\u201d and I'll show you both prices.",
+      priceStd: "Here's your price with standard film:",
+      priceCer: "Here's your price with ceramic:",
+      priceQuoteOnly: "Here's what you picked:",
+      total: "Total starting at {x}.", totalRange: "Total: {a} to {b}.", totalFixed: "Total: {x}.",
+      closing: "Sean confirms the exact price on a free quote.",
+      from: "starts at {x}", range: "{a} to {b}", quote: "exact price on a free quote",
+      shadeUnset: " (shade to decide with Sean)", at: " at {shade}",
+      parts: { full: "Full car", fronts: "Two front windows", ws: "Windshield", removal: "Old tint removal", rear: "Back window", sides: "Side windows", sunroof: "Sunroof", strip: "Windshield strip" },
+      stepBack: "Back to your quote: "
+    },
     ask: {
       ymm: "What's the year, make and model?",
       scope: "Whole car, just the front two windows, the windshield, or old tint off?",
@@ -316,6 +358,37 @@
       general: "La película ayuda con el calor, el reflejo, la decoloración por UV y la privacidad.",
       ceramic: "Empezamos con nuestra película estándar. ¿La quieres más fresca sin que sea más oscura? La mejora es la cerámica: bloquea más calor, le quita trabajo al aire acondicionado y sigue bloqueando los rayos UV."
     },
+    // Flujo paso a paso (Sean 5:09 PM Dec 9): vehículo, tono, qué y con qué tono, estándar o cerámica, y al final el precio.
+    flow: {
+      intro: "Claro. Te hago unas preguntas rápidas para que Sean te dé bien el precio.",
+      ack: "Tu {v}, perfecto. Te lo cotizo según el tamaño del vehículo cuando sepa qué quieres hacer.",
+      ymmAgain: "Necesito el año, la marca y el modelo. Por ejemplo, una Toyota Tundra 2022.",
+      classAsk: "¿Es un sedán o coupé, una SUV o pickup, o una SUV grande o van?",
+      classChips: ["Sedán o coupé", "SUV o pickup", "SUV grande o van"],
+      shadeAsk: "¿Qué tan oscuro lo quieres?",
+      shadeAgain: "Elige un tono, como 35%, o dime que no estás seguro y Sean lo ve contigo.",
+      shadeSet: "{shade}, perfecto.",
+      shadeNone: "No hay problema, Sean ve los tonos contigo.",
+      partsAsk: "¿Qué quieres hacer? ¿El carro completo, las dos ventanas de enfrente, el parabrisas, o quitar polarizado viejo? Puedes darle un tono distinto a cada uno, por ejemplo \u201ccarro completo 20%, parabrisas 35%\u201d.",
+      partsChips: ["Carro completo", "Dos ventanas de enfrente", "Parabrisas", "Quitar polarizado viejo"],
+      soFar: "Hasta ahora: {list}.",
+      moreAsk: "¿Algo más? También puedes cambiar un tono, como \u201cparabrisas 35%\u201d.",
+      doneChip: "Eso es todo",
+      sameChip: "El mismo tono",
+      partAsk: { full: "¿Qué tono para el carro completo?", fronts: "¿Qué tono para las dos ventanas de enfrente?", ws: "¿Qué tono para el parabrisas?", rear: "¿Qué tono para el vidrio de atrás?", sides: "¿Qué tono para las ventanas de los lados?", sunroof: "¿Qué tono para el techo de vidrio?", strip: "¿Qué tono para la franja del parabrisas?" },
+      filmAsk: "¿Película estándar o cerámica?",
+      filmChips: ["Película estándar", "Cerámica"],
+      filmAgain: "¿Cuál prefieres: película estándar o cerámica? O di \u201cambas\u201d y te muestro los dos precios.",
+      priceStd: "Este es tu precio con película estándar:",
+      priceCer: "Este es tu precio con cerámica:",
+      priceQuoteOnly: "Esto es lo que elegiste:",
+      total: "Total desde {x}.", totalRange: "Total: entre {a} y {b}.", totalFixed: "Total: {x}.",
+      closing: "Sean confirma el precio exacto en una cotización gratis.",
+      from: "empieza en {x}", range: "entre {a} y {b}", quote: "precio exacto en una cotización gratis",
+      shadeUnset: " (tono por definir con Sean)", at: " al {shade}",
+      parts: { full: "Carro completo", fronts: "Dos ventanas de enfrente", ws: "Parabrisas", removal: "Quitar polarizado viejo", rear: "Vidrio de atrás", sides: "Ventanas de los lados", sunroof: "Techo de vidrio", strip: "Franja del parabrisas" },
+      stepBack: "Volviendo a tu cotización: "
+    },
     ask: {
       ymm: "¿De qué año, marca y modelo es?",
       scope: "¿Todo el carro, solo las dos ventanas de enfrente, el parabrisas, o quitar polarizado viejo?",
@@ -360,5 +433,5 @@
     }
   };
 
-  return { PHONE: PHONE, EMAIL: EMAIL, VEHICLES: VEHICLES, MAKES: MAKES, LUXURY: LUXURY, LUXURY_FROM: LUXURY_FROM, LUXURY_FRONTS: LUXURY_FRONTS, PREMIUM_SEDAN: PREMIUM_SEDAN, PREMIUM_MAKES: PREMIUM_MAKES, PREMIUM_LARGE: PREMIUM_LARGE, CERAMIC: CERAMIC, CLASSES: CLASSES, TYPOS: TYPOS, VOCAB: VOCAB, TOWNS: TOWNS, en: en, es: es };
+  return { PHONE: PHONE, EMAIL: EMAIL, VEHICLES: VEHICLES, MAKES: MAKES, LUXURY: LUXURY, LUXURY_FROM: LUXURY_FROM, LUXURY_FRONTS: LUXURY_FRONTS, PREMIUM_SEDAN: PREMIUM_SEDAN, PREMIUM_MAKES: PREMIUM_MAKES, PREMIUM_LARGE: PREMIUM_LARGE, CERAMIC: CERAMIC, STANDARD: STANDARD, SHADES: SHADES, CLASSES: CLASSES, TYPOS: TYPOS, VOCAB: VOCAB, TOWNS: TOWNS, en: en, es: es };
 });

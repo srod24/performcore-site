@@ -297,7 +297,7 @@
       else if (p.veh && !B.model) { B.model = p.veh.label; B.makeOnlyModel = true; }
       if (p.cls && p.cls.cls !== "car") B.makeOnlyModel = false;
       if (p.cls && /\b(sedan|coupe|convertible|hatchback|sedán|coupé)\b/.test(norm(p.cls.label || ""))) B.makeOnlyModel = false;
-      if (p.veh && p.veh.cls && (!B.cls || (!p.veh.makeOnly && B.clsFromMakeOnly))) { B.cls = p.veh.cls; B.clsFromMakeOnly = !!p.veh.makeOnly; }
+      if (p.veh && p.veh.cls && (!B.cls || (B.cls === "car" && !p.veh.makeOnly) || (!p.veh.makeOnly && B.clsFromMakeOnly))) { B.cls = p.veh.cls; B.clsFromMakeOnly = !!p.veh.makeOnly; }
       if (p.cls && !B.clsLabel && !(p.veh && !p.veh.makeOnly)) { B.clsLabel = p.cls.label; B.cls = B.cls || p.cls.cls; }
       if (LUX_RE.test(p.t)) B.luxury = true;
       if (p.veh) B.vehHist = ((B.vehHist || "") + " " + p.t).trim();
@@ -319,9 +319,11 @@
       return null;
     }
     function pendText(k) {
+      if (k === "qflow") return qPrompt().question;
       return { vehicle: S.ask.ymm, scope: S.ask.scope, div: S.ask.div, goalHome: S.ask.goalHome, goalCom: S.ask.goalCom, town: S.ask.town, boat: S.ask.boat, two: S.ask.two }[k] || null;
     }
     function pendChips(k) {
+      if (k === "qflow") return qPrompt().quick;
       return k === "scope" ? S.scopeChips : (k === "goalHome" || k === "goalCom") ? S.goalChips : k === "div" ? S.greetChips : [];
     }
     function withReask(parts, quick) {
@@ -504,6 +506,7 @@
       return out(msgs, r.quick, { lead: r.lead, intake: r.intake });
     }
     function routeAuto(p) {
+      if (qEligible(p)) return qStart(p);
       var r = routeAutoCore(p);
       return ceramicSoon(r);
     }
@@ -694,6 +697,10 @@
     function finish(r) {
       if (!r) return r;
       if (!r.intake && base.snapshot) r.intake = base.snapshot();
+      if (B.q && B.q.parts && B.q.parts.length && r.intake) {
+        var qd = qDetails();
+        if (qd && String(r.intake.details || "").indexOf("Coverage:") < 0) r.intake.details = (String(r.intake.details || "") + " " + qd).trim();
+      }
       if (r.lead) {
         if (B.complaint) {
           r.lead.interest = "COMPLAINT, please call back. " + r.lead.interest;
@@ -705,7 +712,445 @@
       return r;
     }
 
-    function handle(raw) {
+
+    // =====================================================================================
+    // Step-by-step qualify flow (Sean 5:09 PM Dec 9). One question per message:
+    //   1 year/make/model  2 how dark  3 what + a shade for each part  4 standard or ceramic  5 the price.
+    // No price appears before step 5 unless the visitor asks for one outright.
+    // Prices come only from chat-kb.js: STANDARD, PREMIUM_SEDAN, LUXURY_FROM, LUXURY_FRONTS, CERAMIC.
+    // =====================================================================================
+    var QF = S.flow;
+    var Q_PARTS = ["full", "fronts", "ws", "removal", "rear", "sides", "sunroof", "strip"];
+    function qNum(x) { return parseInt(String(x || "").replace(/[^\d]/g, ""), 10); }
+    function qMoney(n) { return "$" + n; }
+    function qFill(str, map) { return String(str).replace(/\{(\w+)\}/g, function (_, k) { return map[k] != null ? map[k] : ""; }); }
+
+    function qEligible(p) {
+      if (B.q || ctx.lead || B.div !== "auto") return false;
+      if (p.priceQ || p.two || p.mar || p.res || p.com) return false;
+      if (p.q && !p.serviceQ) return false;
+      if (B.cls === "rv" || /\b(rv|motorhome|motor home|bus)\b/.test(p.t)) return false;
+      if (p.scopes.some(function (x) { return x !== "full" && x !== "fronts"; })) return false;
+      if (B.luxury && !p.veh) return false;          // "luxury car" keeps the direct "priced from" answer
+      if (p.veh) return !!p.year;                     // a named vehicle starts the flow only with a year (year, make, model)
+      return true;                                    // generic "my car", "Car, truck or SUV"
+    }
+    function qStart(p) {
+      B.q = { on: true, step: null, defShade: null, parts: [], film: null, partsDone: false, pendPart: null, tries: {}, last: null };
+      if (!p.veh && p.classCount > 1 && !B.model) { B.cls = null; B.clsLabel = null; ctx.vehicle = null; }
+      p.scopes.forEach(function (k) { qAddPart(k, null); });
+      var pv = qShadeVals(p.t);
+      if (pv.length) qSetDefault(pv[0].v);
+      B.answers++;
+      var pre = [];
+      if (B.model) pre.push(qFill(QF.ack, { v: vehicleLabel() }));
+      else pre.push(QF.intro);
+      return qNext(pre);
+    }
+
+    // ----- shades and parts
+    function qShadeVals(t, markedOnly) {
+      // Shades in a normalized text: "20%", "20 percent", or a bare 5 to 90 between spaces. Returns [{v, end}].
+      var res = [], re = /(?:^|\s)(\d{1,2})(\s?%|\s?percent|\s?por ciento)?(?=\s|$)/g, m;
+      var s = " " + t + " ";
+      re = /(?:^|\s)(\d{1,2})(\s?%|\s?percent|\s?por ciento)?(?=\s|$)/g;
+      while ((m = re.exec(s))) {
+        var n = parseInt(m[1], 10), marked = !!m[2];
+        var after = s.slice(m.index + m[0].length).trim().split(" ")[0] || "";
+        if (!marked && (markedOnly || n < 5 || n > 90)) continue;
+        if (marked && (n < 3 || n > 95)) continue;
+        if (!marked && /^(doors?|windows?|puertas?|ventanas?|series|serie|cars?|carros?|trucks?|vehicles?|years?)$/.test(after)) continue;
+        res.push({ v: n + "%", end: m.index + m[0].length });
+        re.lastIndex = m.index + m[0].length - 1;
+      }
+      return res;
+    }
+    function qSetDefault(v) {
+      if (!B.q.defShade) B.q.defShade = v;
+      B.q.parts.forEach(function (x) { if (!x.shade && x.k !== "removal") x.shade = B.q.defShade; });
+    }
+    function qAddPart(k, shade) {
+      var Q = B.q;
+      if (Q_PARTS.indexOf(k) < 0) return null;
+      var f = null;
+      Q.parts.forEach(function (x) { if (x.k === k) f = x; });
+      if (!f) { f = { k: k, shade: null }; Q.parts.push(f); }
+      if (k !== "removal") { if (shade) f.shade = shade; else if (!f.shade && Q.defShade) f.shade = Q.defShade; }
+      Q.last = f;
+      return f;
+    }
+    function qScopesOf(seg) {
+      var sc = parse(seg, lang).scopes;
+      return sc.filter(function (k) { return Q_PARTS.indexOf(k) >= 0; }).filter(function (k, i, a) { return a.indexOf(k) === i; });
+    }
+    // Reads "full car 20%, windshield 35%" in either order. Returns {items:[{k, shade|null}], loose:"20%"|null}
+    function qParseParts(raw, markedOnly) {
+      var txt = String(raw || "").replace(/[,;&+]/g, " and ");
+      var segs = norm(txt).trim().split(/ (?:and|then|plus|with|also|y|con|luego|ademas|e) /);
+      var items = [], loose = null;
+      function feed(seg) {
+        var sh = qShadeVals(seg, markedOnly), sc = qScopesOf(" " + seg + " ");
+        if (!sc.length) {
+          if (sh.length) {
+            var tgt = null; items.forEach(function (x) { if (!x.shade && x.k !== "removal") tgt = x; });
+            if (tgt) tgt.shade = sh[0].v; else if (!loose) loose = sh[0].v;
+          }
+          return;
+        }
+        sc.forEach(function (k) { items.push({ k: k, shade: sh.length ? sh[0].v : null }); });
+      }
+      segs.forEach(function (seg) {
+        var sh = qShadeVals(" " + seg + " ", markedOnly);
+        if (sh.length > 1) {
+          var prev = 0, sp = " " + seg + " ";
+          sh.forEach(function (x) { feed(sp.slice(prev, x.end)); prev = x.end; });
+          if (sp.slice(prev).trim()) feed(sp.slice(prev));
+        } else feed(seg);
+      });
+      return { items: items, loose: loose };
+    }
+    function qShadeLabel(x) {
+      if (x.k === "removal") return "";
+      if (x.shade && x.shade !== "none") return qFill(QF.at, { shade: x.shade });
+      return QF.shadeUnset;
+    }
+    function qSummary() {
+      return B.q.parts.map(function (x) { return QF.parts[x.k] + qShadeLabel(x); }).join(lang === "es" ? "; " : "; ");
+    }
+    function qDetails() {
+      var Q = B.q; if (!Q || !Q.parts.length) return "";
+      var bits = Q.parts.map(function (x) { return QF.parts[x.k] + (x.k === "removal" ? "" : " " + (x.shade && x.shade !== "none" ? x.shade : "shade TBD")); });
+      return "Coverage: " + bits.join(", ") + "." + (Q.film ? " Film: " + (Q.film === "both" ? "standard and ceramic (compare)" : Q.film) + "." : "");
+    }
+    function qSyncCtx() {
+      var Q = B.q; if (!Q) return;
+      if (Q.parts.length) {
+        ctx.job = Q.parts.map(function (x) { return QF.parts[x.k] + (x.k === "removal" ? "" : " " + (x.shade && x.shade !== "none" ? x.shade : "shade TBD")); }).join(", ") + (Q.film ? " (" + (Q.film === "both" ? "standard or ceramic" : Q.film) + ")" : "");
+        var shd = Q.parts.filter(function (x) { return x.k !== "removal" && x.shade && x.shade !== "none"; }).map(function (x) { return QF.parts[x.k] + " " + x.shade; }).join(", ");
+        ctx.shade = shd || (Q.defShade && Q.defShade !== "none" ? Q.defShade : "Not sure, look at shades in person");
+        if (Q.parts.some(function (x) { return x.k === "removal"; })) ctx.existingTint = "yes";
+      }
+    }
+
+    // ----- vehicle class (reuses the same logic as the direct price answers)
+    function qClassKey() {
+      var sv = { sc: B.scope, fa: B.facts.auto, fl: B.facts.luxurySaid, pa: B.premAskModel, ck: B.cerKey };
+      B.scope = ["full"]; B.cerKey = null;
+      var t = autoPriceText();
+      var key = t === null ? null : B.cerKey;
+      B.scope = sv.sc; B.facts.auto = sv.fa; B.facts.luxurySaid = sv.fl; B.premAskModel = sv.pa; B.cerKey = sv.ck;
+      return key;
+    }
+    function qNeedsClass() {
+      var k = qClassKey();
+      return k === "all" || k === "premiumUnknown" || k === null;
+    }
+    function qWsTier() {
+      var t = norm((B.model || "") + " " + (B.vehHist || "") + " " + (B.clsLabel || ""));
+      if (B.cls === "hd" || /\b(f ?(2[5-9]\d|[3-9]\d\d)|[2-9]500|super duty|heavy duty|dually)\b/.test(t)) return "heavy";
+      if (/\b(f ?150|1500|tundra|titan|full size)\b/.test(t)) return "full";
+      if (/\b(tacoma|colorado|canyon|ranger|frontier|ridgeline|gladiator|maverick|mid ?size|compact truck|small truck)\b/.test(t)) return "regular";
+      if (B.cls === "truck" || /\b(silverado|sierra|ram|truck|pickup|troca|camion)\b/.test(t)) return "truck";
+      return "regular";
+    }
+
+    // ----- price lines from the tables
+    // line = { kind: "from"|"fixed"|"range"|"quote", lo, hi }
+    function qLine(k, film, key) {
+      var C = K.CERAMIC || {}, ST = K.STANDARD || {}, cer = film === "ceramic";
+      var Q = { kind: "quote" };
+      if (k === "full") {
+        var tbl = { sedan: ST.sedan, premiumSedan: K.PREMIUM_SEDAN, suv: ST.suv, large: ST.large, luxury: K.LUXURY_FROM };
+        var ctbl = { sedan: C.sedan, premiumSedan: C.premiumSedan, suv: C.suv, large: C.large, luxury: C.luxury };
+        var v = (cer ? ctbl : tbl)[key];
+        if (v) return { kind: "from", lo: qNum(v) };
+        return Q;
+      }
+      if (k === "fronts") {
+        if (key === "luxury") {
+          var lf = K.LUXURY_FRONTS || {};
+          if (cer) return C.luxuryFrontsLow ? { kind: "range", lo: qNum(C.luxuryFrontsLow), hi: qNum(C.luxuryFrontsHigh) } : Q;
+          return lf.low && lf.high ? { kind: "range", lo: qNum(lf.low), hi: qNum(lf.high) } : Q;
+        }
+        var fv = cer ? C.fronts : ST.fronts;
+        return fv ? { kind: "from", lo: qNum(fv) } : Q;
+      }
+      if (k === "ws") {
+        if (key === "luxury") return Q;                                // exotic windshields stay quote-only, either film
+        if (["sedan", "premiumSedan", "suv", "large"].indexOf(key) < 0) return Q;
+        var tier = qWsTier();
+        if (tier === "truck") return Q;
+        if (tier === "regular") return cer ? { kind: "from", lo: qNum(C.windshield) } : { kind: "fixed", lo: qNum(ST.windshield) };
+        if (cer) return { kind: "range", lo: qNum(C.windshieldTruckLow), hi: qNum(C.windshieldTruckHigh) };
+        return tier === "heavy" ? { kind: "fixed", lo: qNum(ST.windshieldHeavy) } : { kind: "range", lo: qNum(ST.windshieldFullLow), hi: qNum(ST.windshieldFullHigh) };
+      }
+      return Q;   // removal, back window, sides, sunroof, strip: exact price on a free quote
+    }
+    function qLineText(L) {
+      if (L.kind === "from") return qFill(QF.from, { x: qMoney(L.lo) });
+      if (L.kind === "fixed") return qMoney(L.lo);
+      if (L.kind === "range") return qFill(QF.range, { a: qMoney(L.lo), b: qMoney(L.hi) });
+      return QF.quote;
+    }
+    function qBlock(film, key) {
+      var lines = B.q.parts.map(function (x) { return { x: x, L: qLine(x.k, film, key) }; });
+      var msg = [film === "ceramic" ? QF.priceCer : QF.priceStd].concat(lines.map(function (e) {
+        return "\u2022 " + QF.parts[e.x.k] + qShadeLabel(e.x) + ": " + qLineText(e.L);
+      })).join("\n");
+      var allNum = lines.length >= 2 && lines.every(function (e) { return e.L.kind !== "quote"; });
+      if (allNum) {
+        var lo = 0, hi = 0, anyFrom = false, anyRange = false;
+        lines.forEach(function (e) { lo += e.L.lo; hi += (e.L.hi != null ? e.L.hi : e.L.lo); if (e.L.kind === "from") anyFrom = true; if (e.L.kind === "range") anyRange = true; });
+        msg += "\n" + (anyFrom ? qFill(QF.total, { x: qMoney(lo) }) : anyRange ? qFill(QF.totalRange, { a: qMoney(lo), b: qMoney(hi) }) : qFill(QF.totalFixed, { x: qMoney(lo) }));
+      }
+      return { text: msg, anyNumber: lines.some(function (e) { return e.L.kind !== "quote"; }) };
+    }
+    function qFilmMatters(key) {
+      // Ask standard vs ceramic only when at least one picked part has a number in either film.
+      return B.q.parts.some(function (x) { return qLine(x.k, "standard", key).kind !== "quote" || qLine(x.k, "ceramic", key).kind !== "quote"; });
+    }
+
+    // ----- what to ask next
+    function qPrompt() {
+      var Q = B.q, step = Q ? Q.step : null;
+      if (step === "ymm") return { question: S.ask.ymm, quick: [] };
+      if (step === "class") return { question: QF.classAsk, quick: QF.classChips.slice() };
+      if (step === "shade") return { question: QF.shadeAsk, quick: K.SHADES.slice() };
+      if (step === "parts") return { question: QF.partsAsk, quick: QF.partsChips.slice() };
+      if (step === "partshade") return { question: QF.partAsk[Q.pendPart] || QF.shadeAsk, quick: K.SHADES.concat([QF.sameChip]) };
+      if (step === "more") return { question: QF.moreAsk, quick: qMoreChips() };
+      if (step === "film") return { question: QF.filmAsk, quick: QF.filmChips.slice() };
+      return { question: S.ask.name, quick: [] };
+    }
+    function qMoreChips() {
+      var have = B.q.parts.map(function (x) { return x.k; });
+      var order = ["full", "fronts", "ws", "removal"];
+      var chips = order.filter(function (k) { return have.indexOf(k) < 0; }).map(function (k) { return QF.partsChips[order.indexOf(k)]; });
+      return chips.concat([QF.doneChip]);
+    }
+    function qNext(pre) {
+      var Q = B.q, msgs = (pre || []).slice();
+      qSyncCtx();
+      function ask(step) { Q.step = step; B.pend = "qflow"; var pr = qPrompt(); msgs.push(pr.question); return out(msgs, pr.quick); }
+      if (!B.model && !(Q.tries.ymm >= 2)) return ask("ymm");
+      if (qNeedsClass() && !(Q.tries.cls >= 2)) return ask("class");
+      if (!Q.defShade && !Q.parts.some(function (x) { return x.shade; }) && !Q.shadeAsked) { Q.shadeAsked = true; return ask("shade"); }
+      if (!Q.parts.length && !Q.partsDone) return ask("parts");
+      var open = Q.parts.filter(function (x) { return x.k !== "removal" && !x.shade && Q.defShade !== "none"; })[0];
+      if (open && Q.parts.length > 1 && Q.defShade) { Q.pendPart = open.k; return ask("partshade"); }
+      if (!Q.partsDone) {
+        msgs.push(qFill(QF.soFar, { list: qSummary() }));
+        return ask("more");
+      }
+      var key = qClassKey();
+      if (!Q.film && qFilmMatters(key)) {
+        B.facts.ceramic = 1;
+        msgs.push(S.fact.ceramic);
+        return ask("film");
+      }
+      return qPrice(msgs);
+    }
+    function qPrice(pre) {
+      var Q = B.q, key = qClassKey(), msgs = (pre || []).slice();
+      var film = Q.film || "standard";
+      if (!qFilmMatters(key)) film = "none";
+      if (film === "both") { msgs.push(qBlock("standard", key).text); msgs.push(qBlock("ceramic", key).text); }
+      else if (film === "none") {
+        var qb = Q.parts.map(function (x) { return "\u2022 " + QF.parts[x.k] + qShadeLabel(x) + ": " + QF.quote; });
+        msgs.push([QF.priceQuoteOnly].concat(qb).join("\n"));
+      } else msgs.push(qBlock(film, key).text);
+      var close = [];
+      if (key === "luxury") close.push(S.fact.luxury);   // already says Sean gives the exact price on a free quote
+      else close.push(QF.closing);
+      msgs.push(close.join(" "));
+      Q.on = false; Q.step = "done"; B.qDone = true;
+      B.facts.auto = 1; B.facts.ceramic = 1;
+      touch("qualified: " + qSummary());
+      qSyncCtx();
+      return leadOffer(msgs);
+    }
+
+    // ----- handling an answer
+    var Q_DONE_RE = /^ (thats (all|everything)|that is (all|everything)|nothing else|no more|done|nope|no|nah|no thanks|all set|im good|eso es todo|es todo|todo listo|nada mas|ya esta|listo|no gracias) $/;
+    var Q_SAME_RE = /\b(same|mismo|igual|iguales)\b/;
+    var Q_SKIP_RE = /\b(skip|never ?mind|cancel|just the price|price now|saltar|omitir|solo el precio|dame el precio)\b/;
+    function qPriceAside(p) {
+      // A visitor who asks for a price in the middle gets the existing answer, then we go back to the question.
+      var parts = [];
+      var wantFronts = p.scopes.indexOf("fronts") >= 0 && p.scopes.indexOf("full") < 0;
+      var wantWs = p.scopes.indexOf("ws") >= 0;
+      var key = qClassKey();
+      if (wantWs || wantFronts) {
+        var items = [];
+        if (wantFronts) items.push("fronts");
+        if (wantWs) items.push("ws");
+        items.forEach(function (k) {
+          var a = qLine(k, "standard", key), b = qLine(k, "ceramic", key);
+          parts.push(QF.parts[k] + ": " + qLineText(a) + (b.kind !== "quote" ? (lang === "es" ? ". Cerámica: " : ". Ceramic: ") + qLineText(b) : ""));
+        });
+        return parts;
+      }
+      var save = B.scope; B.scope = ["full"];
+      var t = autoPriceText();
+      B.scope = save;
+      if (t) { parts.push(t); var cp = ceramicPriceText(B.cerKey || "all"); if (cp) parts.push(cp); }
+      return parts;
+    }
+    function qSeed(raw) {
+      // Anything about shades and parts that came along with the vehicle answer is kept (only "%"-marked shades, so
+      // model names like "CX-5" are never read as a shade).
+      var pr = qParseParts(raw, true);
+      pr.items.forEach(function (x) { if (x.shade && !B.q.defShade) B.q.defShade = x.shade; });
+      if (!B.q.defShade && pr.loose) B.q.defShade = pr.loose;
+      pr.items.forEach(function (x) { qAddPart(x.k, x.shade); });
+      if (B.q.defShade) qSetDefault(B.q.defShade);
+    }
+    function qAbsorbVehicle(p) {
+      var save = { sc: p.scopes, pc: p.pct };
+      p.scopes = []; p.pct = null;
+      absorb(p);
+      p.scopes = save.sc; p.pct = save.pc;
+    }
+    function qAside(raw, text, p, pre) {
+      // Questions in the middle: answer them (existing answers), then the current question comes back with its buttons.
+      var tr = topicReply(p);
+      if (tr) return tr;
+      if (p.q || p.law) return sideQuestion(text, raw);
+      return null;
+    }
+    function qRetry(msgs) {
+      var pr = qPrompt(); B.pend = "qflow";
+      var again = msgs.length && B.q.step === "ymm" && msgs[msgs.length - 1] === QF.ymmAgain;   // that sentence already asks it
+      return out(again ? msgs : msgs.concat([pr.question]), pr.quick);
+    }
+
+    function qHandle(raw) {
+      var Q = B.q, original = String(raw || "");
+      var text = fixTypos(original);
+      var p = parse(text, lang);
+      var t = p.t;
+      // The visitor changed topic (home, business, boat): leave the flow and let the normal router take it.
+      if ((p.res || p.com || p.mar) && !p.veh) { Q.on = false; Q.step = "abandoned"; B.pend = null; if (!B.model) { ctx.vehicle = null; ctx.ymm = null; } return null; }
+      // Complaints and "call me" keep their own handling.
+      if (RX.complaint.test(t) || RX.callMe.test(t)) { Q.on = false; B.pend = null; return null; }
+      B.turns++;
+      B.answers++;
+      var step = Q.step;
+      // Ceramic price list, wherever we are.
+      if (/\b(ceramic|ceramica|ceramico)\b/.test(t) && (p.priceQ || /\b(cuanto|precio|precios|costo|cuesta)\b/.test(t)) && !/\bcoating|recubrimiento/.test(t)) {
+        return qRetry([ceramicListText()]);
+      }
+      if (Q_SKIP_RE.test(t) && step !== "ymm") {
+        if (!Q.parts.length) qAddPart("full", null);
+        Q.partsDone = true; if (!Q.film) Q.film = "standard";
+        return qNext([]);
+      }
+      if (step === "ymm") {
+        qAbsorbVehicle(p);
+        var got = !!(p.veh || p.cls) || /\b(19|20)\d{2}\b/.test(t);
+        if (p.priceQ) {
+          if (got) { var pa = qPriceAside(p); if (B.model) return qNext(pa.concat([qFill(QF.ack, { v: vehicleLabel() })])); }
+          return qRetry(qPriceAside(p));
+        }
+        if (p.veh) { qSeed(original); return qNext([qFill(QF.ack, { v: vehicleLabel() })]); }
+        var as = qAside(original, text, p); if (as) return as;
+        Q.tries.ymm = (Q.tries.ymm || 0) + 1;
+        if (Q.tries.ymm >= 2 || /^ (idk|dont know|not sure|no se|no estoy seguro) $/.test(t)) { Q.tries.ymm = 2; return qNext([]); }
+        return qRetry([QF.ymmAgain]);
+      }
+      if (step === "class") {
+        var cl = null;
+        if (/\b(large|big|grande|van|minivan|suburban|tahoe|expedition|escalade|yukon)\b/.test(t)) cl = "van";
+        else if (/\b(suv|crossover|pickup|pick up|truck|camioneta|troca|suvs)\b/.test(t)) cl = "suv";
+        else if (/\b(sedan|coupe|car|carro|coche|compact|hatchback|convertible)\b/.test(t)) cl = "car";
+        if (p.priceQ) return qRetry(qPriceAside(p));
+        if (cl) {
+          qSeed(original);
+          B.cls = cl; B.clsLabel = cl === "van" ? (lang === "es" ? "van" : "van") : cl === "suv" ? "SUV" : (lang === "es" ? "sedán" : "sedan"); B.makeOnlyModel = false;
+          return qNext([]);
+        }
+        var as2 = qAside(original, text, p); if (as2) return as2;
+        Q.tries.cls = (Q.tries.cls || 0) + 1;
+        if (Q.tries.cls >= 2) return qNext([]);
+        return qRetry([]);
+      }
+      if (step === "shade") {
+        var pp = qParseParts(original), sv = qShadeVals(t);
+        if (pp.items.length) {
+          // They gave the shade together with what they want done.
+          pp.items.forEach(function (x) { if (x.shade && !Q.defShade) Q.defShade = x.shade; });
+          if (!Q.defShade) Q.defShade = pp.loose || "none";
+          pp.items.forEach(function (x) { qAddPart(x.k, x.shade); });
+          qSetDefault(Q.defShade);
+          return qNext([qFill(QF.shadeSet, { shade: Q.defShade })].filter(function () { return Q.defShade !== "none"; }));
+        }
+        if (sv.length) { Q.defShade = sv[0].v; qSetDefault(Q.defShade); return qNext([qFill(QF.shadeSet, { shade: Q.defShade })]); }
+        if (p.unsure || /\b(not sure|dont know|idk|no se|no estoy segur[oa]|you tell me|recommend|recomienda)\b/.test(t)) { Q.defShade = "none"; qSetDefault("none"); return qNext([QF.shadeNone]); }
+        if (p.priceQ) return qRetry(qPriceAside(p));
+        var as3 = qAside(original, text, p); if (as3) return as3;
+        Q.tries.shade = (Q.tries.shade || 0) + 1;
+        if (Q.tries.shade >= 2) { Q.defShade = "none"; qSetDefault("none"); return qNext([QF.shadeNone]); }
+        return qRetry([QF.shadeAgain]);
+      }
+      if (step === "partshade") {
+        var psv = qShadeVals(t), part = null;
+        Q.parts.forEach(function (x) { if (x.k === Q.pendPart) part = x; });
+        if (Q_SAME_RE.test(t) && !psv.length) { if (part) part.shade = Q.defShade || "none"; Q.pendPart = null; return qNext([]); }
+        if (psv.length && part) { part.shade = psv[0].v; Q.pendPart = null; return qNext([]); }
+        if (p.unsure) { if (part) part.shade = "none"; Q.pendPart = null; return qNext([]); }
+        if (p.priceQ) return qRetry(qPriceAside(p));
+        var as4 = qAside(original, text, p); if (as4) return as4;
+        return qRetry([QF.shadeAgain]);
+      }
+      if ((step === "parts" || step === "more") && Q.parts.length && !qParseParts(original).items.length &&
+          /\b(ceramic|ceramica|ceramico|standard|estandar|both|ambos|ambas)\b/.test(t) && !p.q) {
+        // They jumped ahead and named the film: that means they're done choosing parts.
+        Q.partsDone = true;
+        Q.film = /\b(both|ambos|ambas)\b/.test(t) ? "both" : /\b(ceramic|ceramica|ceramico)\b/.test(t) ? "ceramic" : "standard";
+        return qNext([]);
+      }
+      if (step === "parts" || step === "more") {
+        if (Q_DONE_RE.test(t)) {
+          if (!Q.parts.length) return qRetry([]);
+          Q.partsDone = true; return qNext([]);
+        }
+        var pr = qParseParts(original);
+        if (pr.items.length || pr.loose) {
+          var added = [];
+          pr.items.forEach(function (x) {
+            var had = Q.parts.some(function (y) { return y.k === x.k; });
+            var f = qAddPart(x.k, x.shade);
+            added.push({ f: f, had: had, explicit: !!x.shade });
+          });
+          if (pr.loose && !pr.items.length && Q.last && Q.last.k !== "removal") Q.last.shade = pr.loose;
+          qSyncCtx();
+          // A newly added part with no shade of its own, when other parts exist: ask which shade (one question per message).
+          var needShade = added.filter(function (a) { return a.f && !a.had && !a.explicit && a.f.k !== "removal" && Q.parts.length > 1; })[0];
+          if (needShade && Q.defShade && Q.defShade !== "none") { needShade.f.shade = null; Q.pendPart = needShade.f.k; Q.step = "partshade"; B.pend = "qflow"; var pq = qPrompt(); return out([QF.parts[needShade.f.k] + ", " + S.got, pq.question], pq.quick); }
+          if (!needShade) added.forEach(function (a) { if (a.f && a.f.k !== "removal" && !a.f.shade) a.f.shade = Q.defShade || "none"; });
+          return qNext([]);
+        }
+        if (p.priceQ) return qRetry(qPriceAside(p));
+        if (/^ (yes|yeah|yep|sure|si|claro|ok|okay) $/.test(t)) return qRetry([]);
+        var as5 = qAside(original, text, p); if (as5) return as5;
+        return qRetry([]);
+      }
+      if (step === "film") {
+        var film = null;
+        if (/\b(both|ambos|ambas|las dos|los dos|compare|comparar)\b/.test(t)) film = "both";
+        else if (/\b(ceramic|ceramica|ceramico|upgrade|cooler|mas fresco)\b/.test(t)) film = "ceramic";
+        else if (/\b(standard|estandar|regular|basic|basica|normal|cheaper|cheapest|barata|economica|economico)\b/.test(t)) film = "standard";
+        if (film) { Q.film = film; return qNext([]); }
+        if (/\b(difference|diferencia|benefit|beneficio|worth|vale la pena|why|por que)\b/.test(t)) return qRetry([S.fact.heatAuto]);
+        if (p.unsure) { Q.film = "both"; return qNext([]); }
+        if (p.priceQ) { Q.film = "both"; return qNext([]); }
+        var as6 = qAside(original, text, p); if (as6) return as6;
+        return qRetry([QF.filmAgain]);
+      }
+      return null;
+    }
+
+    function handleCore(raw) {
       var original = String(raw || "");
       B.turns++;
       if (!original.trim()) return base.handle(original);
@@ -828,6 +1273,14 @@
       // 7. Everything else: the engine, with intake questions protected.
       if (p.q && ctx.ask && ctx.ask !== "done") return sideQuestion(text, original);
       return viaBase(text, original);
+    }
+
+    function handle(raw) {
+      if (B.q && B.q.on && !ctx.lead) {
+        var fr = qHandle(raw);
+        if (fr) return fr;
+      }
+      return handleCore(raw);
     }
 
     return {
