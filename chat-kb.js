@@ -57,7 +57,9 @@
   // Vehicle classes by language: [pattern, en label, es label, class]
   var CLASSES = [
     ["sedan|sedans", "sedan", "sedán", "car"], ["coupe", "coupe", "coupé", "car"], ["convertible", "convertible", "convertible", "car"], ["hatchback", "hatchback", "hatchback", "car"],
-    ["suv|suvs|crossover", "SUV", "SUV", "suv"], ["minivan|van", "van", "van", "van"],
+    // Size words on an SUV/camioneta mean the large SUV or van tier (cls "van"): "large SUV", "SUV grande", "full-size SUV", "big SUV".
+    ["(large|big|full ?-?size|xl) suvs?|suvs? (grande|grandes|full ?-?size|large)", "large SUV", "SUV grande", "van"],
+    ["(?<!\\b(?:large|big|full ?-?size|xl) )(?:suv|suvs|crossover)(?! (?:grande|grandes|full ?-?size|large)\\b)", "SUV", "SUV", "suv"], ["minivan|van", "van", "van", "van"],
     ["pickup|pick up|truck|trucks|troca|trocas|troque|troques|camion", "truck", "troca", "truck"],
     ["camioneta|camionetas", "SUV", "camioneta", "suv"],
     ["rv|motorhome|motor home|camper", "RV", "RV", "rv"],

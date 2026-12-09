@@ -1053,6 +1053,11 @@
           return qRetry(qPriceAside(p));
         }
         if (p.veh) { qSeed(original); return qNext([qFill(QF.ack, { v: vehicleLabel() })]); }
+        if (p.cls && !/^ ?(car|carro) ?$/.test(norm(p.cls.label || ""))) {
+          // No model, but a vehicle size ("large SUV", "van", "sedan"): that is enough to price by size.
+          Q.tries.ymm = 2; qSeed(original);
+          return qNext([qFill(QF.ack, { v: vehicleLabel() })]);
+        }
         var as = qAside(original, text, p); if (as) return as;
         Q.tries.ymm = (Q.tries.ymm || 0) + 1;
         if (Q.tries.ymm >= 2 || /^ (idk|dont know|not sure|no se|no estoy seguro) $/.test(t)) { Q.tries.ymm = 2; return qNext([]); }
