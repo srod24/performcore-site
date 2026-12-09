@@ -14,7 +14,9 @@
   var chatCfg = window.PC_CHAT || {};
   var person = String(chatCfg.name || "Sean").trim() || "Sean";
   // English or Spanish (lang.js). Falls back to English if lang.js is missing.
-  var L = window.PCLang || { isEs: function () { return false; }, t: function (k, v) { var d = { chatName: "{name} from PerformCore", chatSub: "Text me a question. I'll keep it short.", chatLog: "Chat with {name} from PerformCore", sentNote: "Sent. The team will call you at the number you gave.", sendFailNote: "Couldn't send that just now. Please call", voiceOn: "Voice replies on.", micAsk: "Ask by voice", micListening: "Listening, tap to stop", langNote: "", speechLang: "en-US" }; var s = d[k] || k; if (v) Object.keys(v).forEach(function (x) { s = s.split("{" + x + "}").join(v[x]); }); return s; }, onChange: function () {} };
+  var L = window.PCLang || { isEs: function () { return false; }, t: function (k, v) { var d = { chatName: "{name} from PerformCore", chatSub: "Text me a question. I'll keep it short.", chatLog: "Chat with {name} from PerformCore", sentNote: "Sent. The team will call you at the number you gave.", sendFailNote: "Couldn't send that just now. Please call", orEmail: "or email", voiceOn: "Voice replies on.", micAsk: "Ask by voice", micListening: "Listening, tap to stop", langNote: "", speechLang: "en-US" }; var s = d[k] || k; if (v) Object.keys(v).forEach(function (x) { s = s.split("{" + x + "}").join(v[x]); }); return s; }, onChange: function () {} };
+  // Instant square-foot quote module (sqft-quote.js). It stays inert and makes no network calls while its ENABLED flag is false.
+  if (!window.PCSqftQuote) { try { var sqs = document.createElement("script"); sqs.src = "sqft-quote.js"; sqs.async = true; document.head.appendChild(sqs); } catch (e) {} }
   function paintChatText() {
     var label = L.t("chatName", { name: person });
     var a = document.getElementById("pc-launch-name"); if (a) a.textContent = label;
@@ -37,6 +39,7 @@
     return esc(s)
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
       .replace(/\(239\) 296-9853/g, '<a href="tel:+12392969853">(239) 296-9853</a>')
+      .replace(/hello@performcoregroup\.com/g, '<a href="mailto:hello@performcoregroup.com">hello@performcoregroup.com</a>')
       .replace(/free quote form/g, '<a href="#quote">free quote form</a>')
       .replace(/formulario de cotización gratis/g, '<a href="#quote">formulario de cotización gratis</a>')
       .replace(/Reflective film, Naples-area home|Película reflectiva, casa en el área de Naples/g, '<a href="#home-reflective">$&</a>')
@@ -124,7 +127,7 @@
     };
     return window.PCLead.submit(body)
       .then(function () { addNote(esc(L.t("sentNote"))); })
-      .catch(function () { addNote(esc(L.t("sendFailNote")) + ' <a href="tel:+12392969853">(239) 296-9853</a>.'); });
+      .catch(function () { addNote(esc(L.t("sendFailNote")) + ' <a href="tel:+12392969853">(239) 296-9853</a> ' + esc(L.t("orEmail")) + ' <a href="mailto:hello@performcoregroup.com">hello@performcoregroup.com</a>.'); });
   }
 
   function send(text) {
@@ -138,6 +141,10 @@
     var reply = bot.handle(text);
     applyIntake(reply.intake);
     showReplies(reply);
+    // Instant square-foot quote for homes/businesses. Off (no network call) until sqft-quote.js sets ENABLED.
+    var SQ = window.PCSqftQuote;
+    var sq = SQ && SQ.enabled ? SQ.maybeQuote(text, bot.state && bot.state.svc, L.isEs() ? "es" : "en") : null;
+    if (sq) sq.then(function (m) { if (m) addNote(esc(m)); });
   }
 
   function showReplies(r) {

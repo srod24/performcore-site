@@ -63,7 +63,7 @@
     var p = findPlace(t);
     if (p && p.kind === "lee") return "Yes! " + cap(p.name) + (p.name === "lee county" ? "" : " is in Lee County") + ", and we serve **Collier and Lee counties** from our base in Naples.";
     if (p && p.kind === "collier") return "Yes! " + cap(p.name) + (p.name === "collier county" ? "" : " is in Collier County") + ", and we serve **Collier and Lee counties** from our base in Naples.";
-    if (p && p.kind === "out") return "We cover **Collier and Lee counties** (Naples, Fort Myers, Cape Coral and around). " + cap(p.name) + " sounds outside that, so I can't promise it. Call " + PHONE + " and ask the team, they can confirm.";
+    if (p && p.kind === "out") return "We cover **Collier and Lee counties** (Naples, Fort Myers, Cape Coral and around). " + cap(p.name) + " sounds outside that, so I can't promise it. Call " + PHONE + " or email " + EMAIL + " and ask the team, they can confirm.";
     return "We serve **Collier and Lee counties**, based in Naples, FL. Tell me your town and I'll tell you if we cover it.";
   }
 
@@ -360,7 +360,7 @@
         var ph = extractPhone(text);
         var sc0 = scores(t);
         var top0 = sc0[0];
-        if (top0 && top0.id === "no") { ctx.lead = null; return bubbles(["No worries.", "Call " + PHONE + " whenever you're ready."], []); }
+        if (top0 && top0.id === "no") { ctx.lead = null; return bubbles(["No worries.", "Call " + PHONE + " or email " + EMAIL + " whenever you're ready."], []); }
         if (ctx.lead.step === "name") {
           if (ph) { ctx.lead.phone = ph; }
           var nm = extractName(text);
@@ -448,7 +448,7 @@
       switch (primary) {
         case "greet": return bubbles(greetParts(), []);
         case "thanks": return { text: "You got it. Anything else?", quick: [] };
-        case "bye": return { text: "Sounds good. Call " + PHONE + " anytime, or leave your name and number and we'll reach out.", quick: ["Get my exact quote"] };
+        case "bye": return { text: "Sounds good. Call " + PHONE + " or email " + EMAIL + " anytime, or leave your name and number and we'll reach out.", quick: ["Get my exact quote"] };
         case "whoareyou":
           if (/\b(bot|robot|chatgpt|machine|real person|real human|human)\b/.test(t) || /\bai\b|\ba\.i\.?\b/.test(t) || /\btalking to\b/.test(t) || /\bare you real\b|\byou real\b/.test(t)) {
             return { text: "I'm PerformCore's virtual assistant. If you want Sean to follow up personally, use the free quote form and he'll take it from there.", quick: ["Get my free quote"] };
@@ -477,7 +477,7 @@
           touch("guarantee question");
           return bubbles(SH.en.guarantee.slice(), []);
         case "brands": touch("film brands question"); return defer("our film brand and type list");
-        case "hours": touch("hours question"); return offerLead("I don't have our hours on hand. Call " + PHONE + " or leave your number and the team will get back to you.", ["Yes, get my quote"]);
+        case "hours": touch("hours question"); return offerLead("We're by appointment only. Call " + PHONE + ", email " + EMAIL + ", or leave your number and the team will get back to you.", ["Yes, get my quote"]);
         case "payment": touch("payment question"); return defer("payment and deposit details");
         case "builder": touch("builders"); return offerLead(KB.builder, ["Yes, get my quote"]);
         case "callback": return startLead();

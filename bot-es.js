@@ -54,7 +54,7 @@
     var p = findPlace(t);
     if (p && p.kind === "lee") return "¡Sí! " + cap(p.name) + (/lee/.test(p.name) ? "" : " está en el condado de Lee") + ", y atendemos los **condados de Collier y Lee** desde nuestra base en Naples.";
     if (p && p.kind === "collier") return "¡Sí! " + cap(p.name) + (/collier/.test(p.name) ? "" : " está en el condado de Collier") + ", y atendemos los **condados de Collier y Lee** desde nuestra base en Naples.";
-    if (p && p.kind === "out") return "Cubrimos los **condados de Collier y Lee** (Naples, Fort Myers, Cape Coral y alrededores). " + cap(p.name) + " parece quedar fuera de esa zona, así que no puedo prometerlo. Llama al " + PHONE + " y pregúntale al equipo; ellos te lo confirman.";
+    if (p && p.kind === "out") return "Cubrimos los **condados de Collier y Lee** (Naples, Fort Myers, Cape Coral y alrededores). " + cap(p.name) + " parece quedar fuera de esa zona, así que no puedo prometerlo. Llama al " + PHONE + " o escribe a " + EMAIL + " y pregúntale al equipo; ellos te lo confirman.";
     return "Atendemos los **condados de Collier y Lee**, con base en Naples, FL. Dime en qué ciudad estás y te digo si llegamos.";
   }
 
@@ -366,7 +366,7 @@
       if (ctx.lead) {
         var ph = extractPhone(text);
         var sc0 = scores(t), top0 = sc0[0];
-        if (top0 && top0.id === "no") { ctx.lead = null; return bubbles(["Sin problema.", "Llama al " + PHONE + " cuando estés listo."], []); }
+        if (top0 && top0.id === "no") { ctx.lead = null; return bubbles(["Sin problema.", "Llama al " + PHONE + " o escribe a " + EMAIL + " cuando estés listo."], []); }
         if (ctx.lead.step === "name") {
           if (ph) ctx.lead.phone = ph;
           var nm = extractName(text);
@@ -441,7 +441,7 @@
       switch (primary) {
         case "greet": return bubbles(greetParts(), []);
         case "thanks": return { text: "Con gusto. ¿Algo más?", quick: [] };
-        case "bye": return { text: "Perfecto. Llama al " + PHONE + " cuando quieras, o déjanos tu nombre y número y te contactamos.", quick: [CHIP_QUOTE2] };
+        case "bye": return { text: "Perfecto. Llama al " + PHONE + " o escribe a " + EMAIL + " cuando quieras, o déjanos tu nombre y número y te contactamos.", quick: [CHIP_QUOTE2] };
         case "whoareyou":
           if (/\b(bot|robot|chatgpt|maquina|persona real|humano|humana|real|ia|inteligencia artificial)\b/.test(t)) {
             return { text: "Soy el asistente virtual de PerformCore. Si quieres que Sean te contacte personalmente, usa el formulario de cotización gratis y él se encarga.", quick: ["Quiero mi cotización gratis"] };
@@ -470,7 +470,7 @@
           touch("guarantee question");
           return bubbles(SH.es.guarantee.slice(), []);
         case "brands": touch("film brands question"); return defer("la lista de marcas y tipos de película");
-        case "hours": touch("hours question"); return offerLead("No tengo nuestro horario a la mano. Llama al " + PHONE + " o déjame tu número y el equipo te contesta.", [CHIP_QUOTE]);
+        case "hours": touch("hours question"); return offerLead("Trabajamos solo con cita. Llama al " + PHONE + ", escribe a " + EMAIL + " o déjame tu número y el equipo te contesta.", [CHIP_QUOTE]);
         case "payment": touch("payment question"); return defer("los detalles de pagos y depósitos");
         case "builder": touch("builders"); return offerLead(KB.builder, [CHIP_QUOTE]);
         case "callback": return startLead();

@@ -328,6 +328,8 @@
 
     function leadOffer(parts) {
       var haveVeh = B.div !== "auto" || B.model || ctx.ymm || B.two;
+      // Vehicles: start with standard film, then offer ceramic by the problem it fixes (once per chat).
+      if (B.div === "auto" && !B.facts.heatAuto && !B.facts.ceramic) { B.facts.ceramic = 1; parts.push(S.fact.ceramic); }
       parts.push(haveVeh ? S.leadOffer : S.leadOfferVeh);
       parts.push(S.ask.name);
       ctx.lead = { step: "name" };
