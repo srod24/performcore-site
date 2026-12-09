@@ -371,6 +371,13 @@ html.pc-chat-open .sticky,html.pc-typing .sticky{transform:translateY(115%);poin
   .sticky{grid-template-columns:repeat(2,minmax(0,1fr))}
   .sticky .btn{min-width:0;padding:0 6px;font-size:14px}
 }
+
+/* How to measure section (Sean 5:32 PM Dec 9) */
+.measure-say{color:var(--stone);max-width:640px;margin:0 0 18px}
+.measure-frame{max-width:960px;margin:0 auto;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#000}
+.measure-frame video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+@media (max-width:700px){.measure-frame{max-width:340px}.measure-frame video{aspect-ratio:9/16}}
+.measure-links{margin:14px 0 0;text-align:center}.measure-links a{color:var(--green-hi);font-weight:700;text-decoration:underline;text-underline-offset:3px;font-size:15px}
 </style>
 
 </head>
@@ -592,10 +599,29 @@ html.pc-chat-open .sticky,html.pc-typing .sticky{transform:translateY(115%);poin
       <a href="#quote" data-service="Commercial"><span class="ph svc-ph" data-slot="svcCommercial" data-alt="Two-story commercial office building with dark tinted window bands"></span><div><h3>Commercial</h3><p>Offices, gyms and plazas. Less heat and glare, scheduled around your hours.</p></div><span class="go" aria-hidden="true">&rarr;</span></a>
       <a href="#quote" data-service="Marine"><span class="ph svc-ph" data-slot="svcMarine" data-alt="Sean holding window film up to a Key West Express ferry window"></span><div><h3>Marine</h3><p>Boat windshields and cabin glass. Free exact written quote.</p></div><span class="go" aria-hidden="true">&rarr;</span></a>
     </div>
+    <p class="measure-links"><a href="#measure">▶ How to measure your windows (homes and businesses)</a></p>
     <div class="cta-strip">
       <p class="cta-say">Tap your type of job, or just call.</p>
       <div class="btns"><a class="btn btn-call" href="tel:+12392969853">Call (239) 296-9853</a><a class="btn btn-quote" href="#quote">Get my free quote</a></div>
       <ul class="trust-line"><li>Free exact quote</li><li>Collier &amp; Lee counties</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- HOW TO MEASURE (Sean 5:32 PM Dec 9). The video files load only when someone presses play (preload="none"). -->
+<section class="sec alt measure-sec" id="measure" aria-labelledby="mH">
+  <div class="wrap">
+    <p class="kicker">How to measure</p>
+    <h2 class="big" id="mH">How to measure your windows</h2>
+    <p class="measure-say">A 38-second how-to: measure each window, turn it into square feet, and add them up. Send us your measurements, or let Sean measure for free.</p>
+    <div class="measure-frame">
+      <video id="measure-video" controls playsinline preload="none" aria-label="How to measure your windows video">
+        <source src="media/measure-windows-en-16x9.mp4" type="video/mp4">
+      </video>
+    </div>
+    <div class="cta-strip">
+      <p class="cta-say">Got your measurements? Get your free quote.</p>
+      <div class="btns"><a class="btn btn-call" href="tel:+12392969853">Call (239) 296-9853</a><a class="btn btn-quote" href="#quote">Get my free quote</a></div>
     </div>
   </div>
 </section>
@@ -816,6 +842,30 @@ html.pc-chat-open .sticky,html.pc-typing .sticky{transform:translateY(115%);poin
  var start=+el.getAttribute("data-start-sqft"),per=+el.getAttribute("data-sqft-per-day"),d=Date.parse(el.getAttribute("data-start-date")+"T00:00:00Z");
  function tick(){var days=Math.max(0,(Date.now()-d)/864e5);var v=Math.floor(start+days*per);if(!isNaN(v))el.textContent=v.toLocaleString("en-US");}
  tick();setInterval(tick,60000);})();
+</script>
+<script>
+/* How-to-measure video: Spanish page gets the Spanish video; phones get the vertical cut. Nothing loads until play (preload="none"). */
+(function () {
+  var v = document.getElementById("measure-video");
+  if (!v) return;
+  var mq = window.matchMedia ? window.matchMedia("(max-width:700px)") : { matches: false };
+  function isEs() { return !!(window.PCLang && PCLang.isEs && PCLang.isEs()); }
+  function pick() {
+    var lang = isEs() ? "es" : "en", shape = mq.matches ? "9x16" : "16x9";
+    var src = "media/measure-windows-" + lang + "-" + shape + ".mp4", poster = "media/measure-" + lang + "-" + shape + "-poster.jpg";
+    if (v.getAttribute("data-src") === src) return;
+    var playing = !v.paused, t = v.currentTime || 0;
+    if (playing) v.pause();
+    v.poster = poster;
+    v.querySelector("source").src = src;
+    v.setAttribute("data-src", src);
+    if (v.getAttribute("data-started")) { v.load(); if (t) { try { v.currentTime = t; } catch (e) {} } }
+  }
+  v.addEventListener("play", function () { v.setAttribute("data-started", "1"); });
+  pick();
+  if (mq.addEventListener) mq.addEventListener("change", pick); else if (mq.addListener) mq.addListener(pick);
+  if (window.PCLang && PCLang.onChange) PCLang.onChange(function () { pick(); });
+})();
 </script>
 </body>
 </html>

@@ -697,6 +697,15 @@
     function finish(r) {
       if (!r) return r;
       if (!r.intake && base.snapshot) r.intake = base.snapshot();
+      // "How to measure your windows" video (Sean 5:32 PM Dec 9): offered once, on the first home or commercial reply.
+      var mdiv = B.div || ctx.svc;
+      if ((mdiv === "res" || mdiv === "com") && !B.measureOffered && !ctx.lead) {
+        B.measureOffered = true;
+        r.video = "measure";
+        var msgs = (r.messages || [r.text]).slice();
+        msgs.splice(Math.max(1, msgs.length - 1), 0, MV.line);
+        r.messages = msgs; r.text = msgs.join("\n\n");
+      }
       if (B.q && B.q.parts && B.q.parts.length && r.intake) {
         var qd = qDetails();
         if (qd && String(r.intake.details || "").indexOf("Coverage:") < 0) r.intake.details = (String(r.intake.details || "") + " " + qd).trim();
@@ -720,6 +729,7 @@
     // Prices come only from chat-kb.js: STANDARD, PREMIUM_SEDAN, LUXURY_FROM, LUXURY_FRONTS, CERAMIC.
     // =====================================================================================
     var QF = S.flow;
+    var MV = S.measureVideo;
     var Q_PARTS = ["full", "fronts", "ws", "removal", "rear", "sides", "sunroof", "strip"];
     function qNum(x) { return parseInt(String(x || "").replace(/[^\d]/g, ""), 10); }
     function qMoney(n) { return "$" + n; }

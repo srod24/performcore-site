@@ -88,6 +88,40 @@
   function addNote(html) {
     var d = document.createElement("div"); d.className = "pc-note"; d.innerHTML = html; log.appendChild(d); scrollLog();
   }
+  // "How to measure your windows" video button (Sean 5:32 PM Dec 9). The video file is only fetched after the tap.
+  var MV_TEXT = {
+    en: { button: "\u25b6 Watch how to measure your windows", close: "Close video", title: "How to measure your windows" },
+    es: { button: "\u25b6 Mira c\u00f3mo medir tus ventanas", close: "Cerrar video", title: "C\u00f3mo medir tus ventanas" }
+  };
+  function addMeasureButton() {
+    var tx = MV_TEXT[L.isEs() ? "es" : "en"];
+    var wrap = document.createElement("div");
+    wrap.className = "pc-vid-offer";
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "pc-vid-btn"; b.textContent = tx.button;
+    b.addEventListener("click", function () { openMeasureVideo(b); });
+    wrap.appendChild(b);
+    log.appendChild(wrap); scrollLog();
+  }
+  function openMeasureVideo(btn) {
+    var tx = MV_TEXT[L.isEs() ? "es" : "en"];
+    var lang = L.isEs() ? "es" : "en";
+    var box = document.createElement("div");
+    box.className = "pc-vid";
+    var close = document.createElement("button");
+    close.type = "button"; close.className = "pc-vid-close"; close.setAttribute("aria-label", tx.close); close.textContent = "\u00d7";
+    var v = document.createElement("video");
+    v.setAttribute("controls", ""); v.setAttribute("playsinline", ""); v.setAttribute("preload", "none");
+    v.muted = true; v.setAttribute("muted", "");
+    v.poster = "media/measure-" + lang + "-9x16-poster.jpg";
+    v.src = "media/measure-windows-" + lang + "-9x16.mp4";
+    v.setAttribute("aria-label", tx.title);
+    close.addEventListener("click", function () { try { v.pause(); } catch (e) {} v.removeAttribute("src"); try { v.load(); } catch (e) {} box.remove(); btn.focus({ preventScroll: true }); });
+    box.appendChild(close); box.appendChild(v);
+    btn.parentNode.insertBefore(box, btn.nextSibling);
+    var p = v.play(); if (p && p.catch) p.catch(function () {});
+    setTimeout(function () { try { box.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {} }, 50);
+  }
   function setChips(list, label) {
     chipsEl.innerHTML = "";
     if (!list || !list.length) return;
@@ -171,6 +205,7 @@
         if (i < parts.length) step();
         else {
           setChips(r.quick || [], "");
+          if (r.video === "measure") addMeasureButton();
           if (r.lead) saveLead(r.lead);
           busy = false;
         }

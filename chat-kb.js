@@ -262,6 +262,13 @@
       rmHomeAck: "A home or business, got it.",
       rmQuote: "Sean gives you the exact price for removal on a free quote."
     },
+    // How-to-measure video (Sean 5:32 PM Dec 9): chat button on the home and commercial paths.
+    measureVideo: {
+      line: "Send us your measurements, or let Sean measure for free.",
+      button: "\u25b6 Watch how to measure your windows",
+      close: "Close video",
+      title: "How to measure your windows"
+    },
     ask: {
       ymm: "What's the year, make and model?",
       scope: "Whole car, just the front two windows, the windshield, or old tint off?",
@@ -402,6 +409,12 @@
       rmVehAck: "Un vehículo, perfecto.",
       rmHomeAck: "Una casa o negocio, perfecto.",
       rmQuote: "Sean te da el precio exacto de la remoción en una cotización gratis."
+    },
+    measureVideo: {
+      line: "Mándanos tus medidas, o deja que Sean mida gratis.",
+      button: "\u25b6 Mira cómo medir tus ventanas",
+      close: "Cerrar video",
+      title: "Cómo medir tus ventanas"
     },
     ask: {
       ymm: "¿De qué año, marca y modelo es?",
