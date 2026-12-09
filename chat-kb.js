@@ -189,7 +189,7 @@
       "If you see bubbles, peeling, lifting edges, or contamination beyond that within 30 days, bring it back and we'll redo it free. That starts once the job is paid in full."],
     filmWarranty: "Film itself is covered by the manufacturer's warranty, where offered.",
     guaranteeLead: "Here's our workmanship guarantee, the same one on this page.",
-    greetChips: ["Car, truck or SUV", "Windshield only", "Home", "Business", "Boat", "Remove old tint"],
+    greetChips: ["Auto", "Commercial", "Residential", "Remove tint"],
     scopeChips: ["Whole car", "Front two windows", "Windshield", "Remove old tint"],
     goalChips: ["Heat", "Glare", "Privacy", "Fading"],
     quoteChip: "Get my free quote",
@@ -254,7 +254,13 @@
       from: "starts at {x}", range: "{a} to {b}", quote: "exact price on a free quote",
       shadeUnset: " (shade to decide with Sean)", at: " at {shade}",
       parts: { full: "Full car", fronts: "Two front windows", ws: "Windshield", removal: "Old tint removal", rear: "Back window", sides: "Side windows", sunroof: "Sunroof", strip: "Windshield strip" },
-      stepBack: "Back to your quote: "
+      stepBack: "Back to your quote: ",
+      rmWhere: "Old tint removal, got it. Is it a vehicle, or a home or business?",
+      rmWhereChips: ["Vehicle", "Home or business"],
+      rmAgain: "Is it a vehicle, or a home or business?",
+      rmVehAck: "A vehicle, got it.",
+      rmHomeAck: "A home or business, got it.",
+      rmQuote: "Sean gives you the exact price for removal on a free quote."
     },
     ask: {
       ymm: "What's the year, make and model?",
@@ -324,7 +330,7 @@
       "Si ves burbujas, desprendimiento, bordes levantados o contaminación más allá de eso dentro de los 30 días, tráelo de vuelta y lo rehacemos gratis. Eso empieza cuando el trabajo está pagado en su totalidad."],
     filmWarranty: "La película en sí está cubierta por la garantía del fabricante, cuando la ofrece.",
     guaranteeLead: "Esta es nuestra garantía de mano de obra, la misma que está en esta página.",
-    greetChips: ["Carro, troca o SUV", "Solo el parabrisas", "Casa", "Negocio", "Bote", "Quitar polarizado viejo"],
+    greetChips: ["Auto", "Comercial", "Residencial", "Quitar polarizado"],
     scopeChips: ["Todo el carro", "Las dos de enfrente", "Parabrisas", "Quitar polarizado viejo"],
     goalChips: ["Calor", "Reflejo", "Privacidad", "Decoloración"],
     quoteChip: "Quiero mi cotización gratis",
@@ -389,7 +395,13 @@
       from: "empieza en {x}", range: "entre {a} y {b}", quote: "precio exacto en una cotización gratis",
       shadeUnset: " (tono por definir con Sean)", at: " al {shade}",
       parts: { full: "Carro completo", fronts: "Dos ventanas de enfrente", ws: "Parabrisas", removal: "Quitar polarizado viejo", rear: "Vidrio de atrás", sides: "Ventanas de los lados", sunroof: "Techo de vidrio", strip: "Franja del parabrisas" },
-      stepBack: "Volviendo a tu cotización: "
+      stepBack: "Volviendo a tu cotización: ",
+      rmWhere: "Quitar el polarizado viejo, perfecto. ¿Es para un vehículo, o para una casa o negocio?",
+      rmWhereChips: ["Vehículo", "Casa o negocio"],
+      rmAgain: "¿Es para un vehículo, o para una casa o negocio?",
+      rmVehAck: "Un vehículo, perfecto.",
+      rmHomeAck: "Una casa o negocio, perfecto.",
+      rmQuote: "Sean te da el precio exacto de la remoción en una cotización gratis."
     },
     ask: {
       ymm: "¿De qué año, marca y modelo es?",

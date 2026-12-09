@@ -335,7 +335,7 @@
     function leadOffer(parts) {
       var haveVeh = B.div !== "auto" || B.model || ctx.ymm || B.two;
       // Vehicles: start with standard film, then offer ceramic by the problem it fixes (once per chat).
-      if (B.div === "auto" && !B.facts.heatAuto && !B.facts.ceramic) { B.facts.ceramic = 1; parts.push(B.luxuryWs ? S.fact.ceramic : ceramicLine()); }
+      if (B.div === "auto" && !B.facts.heatAuto && !B.facts.ceramic && B.scope.indexOf("removal") < 0) { B.facts.ceramic = 1; parts.push(B.luxuryWs ? S.fact.ceramic : ceramicLine()); }
       parts.push(haveVeh ? S.leadOffer : S.leadOfferVeh);
       parts.push(S.ask.name);
       ctx.lead = { step: "name" };
@@ -663,7 +663,7 @@
         var f = fallback(raw);
         f.intake = r.intake; return f;
       }
-      if (ctx.awaiting === "svcpick" && !(r.quick && r.quick.length)) r.quick = S.greetChips.slice(0, 1).concat(S.greetChips.slice(2, 4));
+      if (ctx.awaiting === "svcpick" && !(r.quick && r.quick.length)) r.quick = S.greetChips.slice();
       if (ctx.svc === "res" && !B.facts.reflective && !ctx.lead && !OPENING_RE.test(r.text || "")) {
         B.facts.reflective = 1;
         var withRef = (r.messages || [r.text]).slice(); withRef.push(S.fact.reflective);
@@ -731,6 +731,7 @@
       if (p.q && !p.serviceQ) return false;
       if (B.cls === "rv" || /\b(rv|motorhome|motor home|bus)\b/.test(p.t)) return false;
       if (p.scopes.some(function (x) { return x !== "full" && x !== "fronts"; })) return false;
+      if (B.scope.indexOf("removal") >= 0) return false;   // removal is quote-only: it never enters the price flow
       if (B.luxury && !p.veh) return false;          // "luxury car" keeps the direct "priced from" answer
       if (p.veh) return !!p.year;                     // a named vehicle starts the flow only with a year (year, make, model)
       return true;                                    // generic "my car", "Car, truck or SUV"
@@ -1280,7 +1281,60 @@
       return viaBase(text, original);
     }
 
+    // "Remove tint" (Sean 5:26 PM Dec 9): ask whether it is a vehicle or a home/business.
+    // Vehicle: year, make and model, then the quote and lead capture (no price). Home/business: lead capture.
+    var RM_VEH_RE = /\b(vehicle|car|cars|truck|suv|auto|automovil|vehiculo|carro|camioneta|troca|pickup)\b/;
+    var RM_HOME_RE = /\b(home|house|business|office|store|storefront|commercial|residential|building|casa|negocio|oficina|local|hogar|comercial|residencial|edificio)\b/;
+    function rmMenu() { return out([QF.rmWhere], QF.rmWhereChips.slice()); }
+    function rmVehicleYmm(pre) { B.rm = "veh"; B.div = "auto"; ctx.svc = "auto"; B.pend = "vehicle"; return out((pre || []).concat([S.ask.ymm]), []); }
+    function rmHome(pre) { B.rm = null; B.div = B.div === "com" ? "com" : "res"; return leadOffer((pre || []).concat([QF.rmQuote])); }
+    function rmStart() {
+      B.rm = "where"; B.pend = null;
+      if (B.scope.indexOf("removal") < 0) B.scope.push("removal");
+      ctx.existingTint = "yes";
+      B.answers++;
+      return rmMenu();
+    }
+    function rmHandle(raw) {
+      var original = String(raw || ""), text = fixTypos(original), p = parse(text, lang), t = p.t;
+      if (RX.complaint.test(t) || RX.callMe.test(t)) { B.rm = null; return null; }
+      if (B.rm === "where") {
+        if (p.res || p.com) return rmHome([QF.rmHomeAck]);
+        if (p.veh || RM_VEH_RE.test(t)) { B.rm = "veh"; return rmVehicleYmm([QF.rmVehAck]); }
+        if (RM_HOME_RE.test(t)) return rmHome([QF.rmHomeAck]);
+        if (p.mar) { B.rm = null; return null; }
+        return out([QF.rmAgain], QF.rmWhereChips.slice());
+      }
+      // B.rm === "veh": waiting for the year, make and model, then the lead capture.
+      if (p.res || p.com) return rmHome([]);
+      if (p.priceQ && !p.veh && !/\b(19|20)\d{2}\b/.test(t)) return out([QF.rmQuote, S.ask.ymm], []);
+      absorb(p);
+      B.rm = null;
+      return leadOffer([QF.rmQuote]);
+    }
+    // A bare removal request ("Remove tint", "tint removal", "old tint removal", "quitar polarizado"): only removal words, nothing else.
+    var RM_WORDS = { remove: 1, removal: 1, removing: 1, take: 1, off: 1, quitar: 1, remover: 1, retirar: 1, quitando: 1, old: 1, viejo: 1, vieja: 1,
+                     el: 1, la: 1, the: 1, tint: 1, polarizado: 1, film: 1, pelicula: 1, mi: 1, my: 1 };
+    var RM_VERB = /\b(remove|removal|removing|take|quitar|remover|retirar|quitando)\b/;
+    function rmBare(t) {
+      var w = t.trim().split(/\s+/).filter(Boolean);
+      return w.length > 0 && RM_VERB.test(t) && w.every(function (x) { return RM_WORDS[x]; });
+    }
+    function rmIsStart(p) {
+      if (B.turns > 1 && B.div && B.div !== "auto") return false;
+      if (p.scopes.indexOf("removal") < 0) return false;
+      if (p.veh || p.year || p.res || p.com || p.mar || p.priceQ || p.q) return false;
+      return rmBare(p.t);
+    }
     function handle(raw) {
+      if (B.rm && !ctx.lead) {
+        var rr = rmHandle(raw);
+        if (rr) return rr;
+      }
+      if (!B.q && !B.rm && !ctx.lead) {
+        var pr = parse(fixTypos(String(raw || "")), lang);
+        if (rmIsStart(pr)) { B.turns++; return rmStart(); }
+      }
       if (B.q && B.q.on && !ctx.lead) {
         var fr = qHandle(raw);
         if (fr) return fr;
