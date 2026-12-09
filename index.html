@@ -294,6 +294,7 @@ html{scroll-padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 .sticky{transition:transform .18s ease}
 /* the closed launcher row must really disappear while the chat is open */
 .pc-launch[hidden]{display:none}
+html.pc-in-form .pc-pill,html.pc-typing .pc-pill,html.pc-chat-open .pc-pill{display:none}
 html.pc-chat-open .sticky,html.pc-typing .sticky{transform:translateY(115%);pointer-events:none}
 @media (max-width:767px){
   .pc-title{font-size:clamp(1.25rem,5.6vw,1.6rem)}

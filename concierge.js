@@ -242,3 +242,12 @@
     setTimeout(function () { if (!isField(document.activeElement)) root.classList.remove("pc-typing"); }, 60);
   });
 })();
+
+/* The floating "Need a quick answer?" pill must not sit on top of the quote form's button. */
+(function () {
+  var form = document.getElementById("qform");
+  if (!form || !("IntersectionObserver" in window)) return;
+  new IntersectionObserver(function (en) {
+    document.documentElement.classList.toggle("pc-in-form", en[0].isIntersecting);
+  }, { threshold: 0.01 }).observe(form);
+})();
