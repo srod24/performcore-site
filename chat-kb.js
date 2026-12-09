@@ -89,6 +89,21 @@
   var PREMIUM_SEDAN = "$295";
   var PREMIUM_MAKES = ["bmw", "mercedes", "mercedes[ -]benz", "benz", "audi", "lexus"];
   var PREMIUM_LARGE = ["bmw x7", "x7", "mercedes gls", "gls", "lexus lx", "lexus gx"];
+  // ---------- EDIT ME: ceramic "starting at" prices (Sean approved 4:59 PM Dec 9) ----------
+  // The ceramic upsell line adds the matching ceramic price after the standard price.
+  var CERAMIC = {
+    sedan: "$425",            // sedan / coupe
+    premiumSedan: "$445",     // BMW / Mercedes / Audi / Lexus sedan or coupe
+    suv: "$475",              // SUV / pickup (premium-make SUVs too)
+    large: "$525",            // large SUV / van
+    luxury: "$650",           // exotic / luxury, "from"
+    fronts: "$225",           // two front windows
+    luxuryFrontsLow: "$275",  // exotic two front windows, range
+    luxuryFrontsHigh: "$300",
+    windshield: "$250",       // full windshield (cars, SUVs, small/midsize trucks)
+    windshieldTruckLow: "$275",  // full-size truck windshield (standard $175 to $200)
+    windshieldTruckHigh: "$300"
+  };
   // Common typos, fixed before anything else reads the message.
   var TYPOS = {
     tnt: "tint", tnit: "tint", tinit: "tint", tient: "tint", tinted: "tinted", tnted: "tinted", tintd: "tinted",
@@ -345,5 +360,5 @@
     }
   };
 
-  return { PHONE: PHONE, EMAIL: EMAIL, VEHICLES: VEHICLES, MAKES: MAKES, LUXURY: LUXURY, LUXURY_FROM: LUXURY_FROM, LUXURY_FRONTS: LUXURY_FRONTS, PREMIUM_SEDAN: PREMIUM_SEDAN, PREMIUM_MAKES: PREMIUM_MAKES, PREMIUM_LARGE: PREMIUM_LARGE, CLASSES: CLASSES, TYPOS: TYPOS, VOCAB: VOCAB, TOWNS: TOWNS, en: en, es: es };
+  return { PHONE: PHONE, EMAIL: EMAIL, VEHICLES: VEHICLES, MAKES: MAKES, LUXURY: LUXURY, LUXURY_FROM: LUXURY_FROM, LUXURY_FRONTS: LUXURY_FRONTS, PREMIUM_SEDAN: PREMIUM_SEDAN, PREMIUM_MAKES: PREMIUM_MAKES, PREMIUM_LARGE: PREMIUM_LARGE, CERAMIC: CERAMIC, CLASSES: CLASSES, TYPOS: TYPOS, VOCAB: VOCAB, TOWNS: TOWNS, en: en, es: es };
 });
