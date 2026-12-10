@@ -1336,7 +1336,17 @@
       if (p.veh || p.year || p.res || p.com || p.mar || p.priceQ || p.q) return false;
       return rmBare(p.t);
     }
+    // Learned paraphrases (chat-learned.js): a phrasing the chat used to dodge is answered as the existing question it means.
+    // Only at the start of a topic, never in the middle of the lead or step-by-step questions.
+    function learnedRewrite(raw) {
+      var rws = K.REWRITES;
+      if (!rws || !rws.length || ctx.lead || ctx.awaiting || B.rm || (B.q && B.q.on)) return raw;
+      var n = norm(raw);
+      for (var i = 0; i < rws.length; i++) if (rws[i].lang === lang && rws[i].re.test(n)) return rws[i].to;
+      return raw;
+    }
     function handle(raw) {
+      raw = learnedRewrite(raw);
       if (B.rm && !ctx.lead) {
         var rr = rmHandle(raw);
         if (rr) return rr;

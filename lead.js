@@ -90,7 +90,8 @@
       property: clip(propertyBits.filter(Boolean).join(" — "), 300),
       details: clip(detailParts.filter(Boolean).join("\n\n"), 1800),
       website: "",
-      page: page
+      page: page,
+      chat: (input.chat && typeof input.chat === "object") ? input.chat : undefined
     };
   }
 

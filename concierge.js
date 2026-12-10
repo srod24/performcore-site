@@ -31,6 +31,60 @@
   var gen = 0;
   var asked = {};
   var transcript = [];
+  // Full structured transcript for the "learn from chats" review: every turn with its time, who spoke,
+  // the text, and how the visitor sent it (chip, typed or voice). Goes with the lead; see saveLead and anonLog.
+  var turns = [];
+  var sid = newSid();
+  var startedAt = new Date().toISOString();
+  var leadSent = false;
+  var anonSent = 0;
+  var anonTimer = null;
+  var TEST_MODE = /[?&]pctest=1\b/.test(location.search);
+  function newSid() {
+    var a = "abcdefghijklmnopqrstuvwxyz0123456789", out = "";
+    try { var r = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(r); for (var i = 0; i < r.length; i++) out += a[r[i] % 36]; }
+    catch (e) { for (var j = 0; j < 16; j++) out += a[Math.floor(Math.random() * 36)]; }
+    return out;
+  }
+  function pushTurn(w, x, via, extra) {
+    var t = { t: new Date().toISOString(), w: w, x: String(x == null ? "" : x).replace(/\*\*/g, "").slice(0, 700) };
+    if (via) t.via = via;
+    if (extra && extra.length) t.q = extra.slice(0, 8).map(function (c) { return String(c).slice(0, 40); });
+    turns.push(t);
+    scheduleAnon();
+    return t;
+  }
+  function chatPayload() {
+    var list = turns.slice();
+    var body = { v: 1, sid: sid, lang: L.isEs() ? "es" : "en", started: startedAt, page: location.pathname.slice(0, 120), test: TEST_MODE, turns: list };
+    while (JSON.stringify(body).length > 45000 && list.length > 14) list.splice(10, 2); // keep the start and the end
+    return body;
+  }
+  function visitorCount() { var n = 0; for (var i = 0; i < turns.length; i++) if (turns[i].w === "v" && turns[i].x.charAt(0) !== "[") n++; return n; }
+  function logEndpoint() {
+    var cfg = window.PC_LEAD || {};
+    if (cfg.chatEndpoint) return cfg.chatEndpoint;
+    var d = (window.PCLead && window.PCLead.DEFAULT_ENDPOINT) || "";
+    return d.replace(/submit-quote$/, "chat-log");
+  }
+  // Anonymous log of a session that has 3+ visitor messages and never left contact info. The anonymizer runs here
+  // and again on the server, which stores no IP or user agent. Skipped for automated browsers unless ?pctest=1.
+  function anonLog(final) {
+    try {
+      if (leadSent || !window.PCScrub || visitorCount() < 3 || turns.length === anonSent) return;
+      if (navigator.webdriver && !TEST_MODE) return;
+      var p = chatPayload();
+      p.turns = window.PCScrub.scrubTurns(p.turns);
+      anonSent = turns.length;
+      fetch(logEndpoint(), { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ sid: p.sid, lang: p.lang, test: p.test, page: p.page, turns: p.turns }), keepalive: true, credentials: "omit" }).catch(function () {});
+    } catch (e) {}
+  }
+  function scheduleAnon() {
+    if (anonTimer) clearTimeout(anonTimer);
+    anonTimer = setTimeout(function () { anonLog(false); }, 45000);
+  }
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") anonLog(true); });
+  window.addEventListener("pagehide", function () { anonLog(true); });
   var speakOn = false;
   var busy = false;
 
@@ -65,7 +119,7 @@
     pic.appendChild(img);
     return pic;
   }
-  function addMsg(who, text) {
+  function addMsg(who, text, via, quick) {
     var d = document.createElement("div");
     d.className = "pc-msg " + (who === "user" ? "pc-user" : "pc-bot");
     if (who === "user") {
@@ -83,6 +137,7 @@
       log.scrollTop += d.getBoundingClientRect().top - log.getBoundingClientRect().top - 8; // long answer: show its start
     } else scrollLog();
     transcript.push((who === "user" ? "Customer: " : "Helper: ") + text.replace(/\*\*/g, ""));
+    pushTurn(who === "user" ? "v" : "b", text, who === "user" ? (via || "typed") : "", quick);
     return d;
   }
   function addNote(html) {
@@ -99,9 +154,10 @@
     wrap.className = "pc-vid-offer";
     var b = document.createElement("button");
     b.type = "button"; b.className = "pc-vid-btn"; b.textContent = tx.button;
-    b.addEventListener("click", function () { openMeasureVideo(b); });
+    b.addEventListener("click", function () { pushTurn("v", "[tapped: " + tx.button.replace(/^\u25b6 /, "") + "]", "chip"); openMeasureVideo(b); });
     wrap.appendChild(b);
     log.appendChild(wrap); scrollLog();
+    pushTurn("b", "[button shown: " + tx.button.replace(/^\u25b6 /, "") + "]");
   }
   function openMeasureVideo(btn) {
     var tx = MV_TEXT[L.isEs() ? "es" : "en"];
@@ -129,7 +185,7 @@
     list.forEach(function (q) {
       var b = document.createElement("button");
       b.type = "button"; b.className = "pc-chip" + (/quote|cotiz/i.test(q) ? " pc-primary" : ""); b.textContent = q;
-      b.addEventListener("click", function () { send(q); });
+      b.addEventListener("click", function () { send(q, "chip"); });
       chipsEl.appendChild(b);
     });
   }
@@ -157,19 +213,20 @@
       name: lead.name, phone: lead.phone, service: lead.interest, topics: lead.topics,
       property: info.vehicle || "", details: [info.details || "", langNote].filter(Boolean).join(" "),
       source: person + " chat", transcript: transcript.slice(-14).join("\n"),
-      page: location.href.slice(0, 300)
+      page: location.href.slice(0, 300),
+      chat: chatPayload()
     };
     return window.PCLead.submit(body)
-      .then(function () { addNote(esc(L.t("sentNote"))); })
+      .then(function () { leadSent = true; addNote(esc(L.t("sentNote"))); })
       .catch(function () { addNote(esc(L.t("sendFailNote")) + ' <a href="tel:+12392969853">(239) 296-9853</a> ' + esc(L.t("orEmail")) + ' <a href="mailto:hello@performcoregroup.com">hello@performcoregroup.com</a>.'); });
   }
 
-  function send(text) {
+  function send(text, via) {
     text = String(text || "").trim();
     if (!text || busy) return;
     busy = true;
     asked[text] = true;
-    addMsg("user", text);
+    addMsg("user", text, via || "typed");
     input.value = "";
     setChips([]);
     var reply = bot.handle(text);
@@ -199,7 +256,7 @@
       setTimeout(function () {
         row.remove();
         if (myGen !== gen) return; // the language changed and the chat restarted
-        addMsg("bot", parts[i]);
+        addMsg("bot", parts[i], "", (i === parts.length - 1) ? (r.quick || []) : null);
         speak(parts[i]);
         i++;
         if (i < parts.length) step();
@@ -215,7 +272,7 @@
     step();
   }
 
-  form.addEventListener("submit", function (e) { e.preventDefault(); send(input.value); });
+  form.addEventListener("submit", function (e) { e.preventDefault(); send(input.value, "typed"); });
 
   // Voice (optional, Web Speech API)
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -226,7 +283,7 @@
       if (rec) { try { rec.stop(); } catch (e) {} return; }
       try {
         rec = new SR(); rec.lang = L.t("speechLang"); rec.interimResults = false; rec.maxAlternatives = 1;
-        rec.onresult = function (ev) { var t = ev.results[0][0].transcript; send(t); };
+        rec.onresult = function (ev) { var t = ev.results[0][0].transcript; send(t, "voice"); };
         rec.onend = function () { rec = null; micBtn.classList.remove("pc-listening"); micBtn.setAttribute("aria-label", L.t("micAsk")); };
         rec.onerror = function () { rec = null; micBtn.classList.remove("pc-listening"); };
         micBtn.classList.add("pc-listening"); micBtn.setAttribute("aria-label", L.t("micListening"));
@@ -257,6 +314,8 @@
   // Switching language restarts the chat in the new language.
   L.onChange(function () {
     gen++; busy = false;
+    anonLog(true);
+    turns = []; sid = newSid(); startedAt = new Date().toISOString(); leadSent = false; anonSent = 0;
     log.innerHTML = ""; chipsEl.innerHTML = ""; asked = {};
     window.PC_INTAKE = null;
     var what = document.getElementById("q-what"), ex = document.getElementById("q-existing"), sh = document.getElementById("q-shade");

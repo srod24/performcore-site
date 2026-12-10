@@ -460,5 +460,23 @@
     }
   };
 
-  return { PHONE: PHONE, EMAIL: EMAIL, VEHICLES: VEHICLES, MAKES: MAKES, LUXURY: LUXURY, LUXURY_FROM: LUXURY_FROM, LUXURY_FRONTS: LUXURY_FRONTS, PREMIUM_SEDAN: PREMIUM_SEDAN, PREMIUM_MAKES: PREMIUM_MAKES, PREMIUM_LARGE: PREMIUM_LARGE, CERAMIC: CERAMIC, STANDARD: STANDARD, SHADES: SHADES, CLASSES: CLASSES, TYPOS: TYPOS, VOCAB: VOCAB, TOWNS: TOWNS, en: en, es: es };
+  // ---------- Learned additions (written nightly by the chat review, regression-tested before they go live) ----------
+  // chat-learned.js only ever holds: typo fixes, vehicle names mapped to the existing classes, and paraphrases of
+  // questions this file already answers. It never holds a price, policy, warranty term or promise. See site-chat/learn/.
+  var LEARNED = null;
+  try {
+    if (typeof module === "object" && module.exports && typeof require === "function") LEARNED = require("./chat-learned.js");
+    else if (typeof PCChatLearned !== "undefined") LEARNED = PCChatLearned;
+  } catch (e) { LEARNED = null; }
+  var REWRITES = [];
+  if (LEARNED) {
+    var okCls = { car: 1, suv: 1, truck: 1, hd: 1, van: 1, rv: 1 };
+    Object.keys(LEARNED.typos || {}).forEach(function (k) { if (!TYPOS[k]) TYPOS[k] = LEARNED.typos[k]; });
+    (LEARNED.vehicles || []).forEach(function (v) { if (v && v.length === 3 && okCls[v[2]]) VEHICLES.push([v[0], v[1], v[2]]); });
+    (LEARNED.rewrites || []).forEach(function (r) {
+      try { if (r && r.re && r.to && (r.lang === "en" || r.lang === "es")) REWRITES.push({ lang: r.lang, re: new RegExp(r.re, "i"), to: String(r.to) }); } catch (e) {}
+    });
+  }
+
+  return { REWRITES: REWRITES, PHONE: PHONE, EMAIL: EMAIL, VEHICLES: VEHICLES, MAKES: MAKES, LUXURY: LUXURY, LUXURY_FROM: LUXURY_FROM, LUXURY_FRONTS: LUXURY_FRONTS, PREMIUM_SEDAN: PREMIUM_SEDAN, PREMIUM_MAKES: PREMIUM_MAKES, PREMIUM_LARGE: PREMIUM_LARGE, CERAMIC: CERAMIC, STANDARD: STANDARD, SHADES: SHADES, CLASSES: CLASSES, TYPOS: TYPOS, VOCAB: VOCAB, TOWNS: TOWNS, en: en, es: es };
 });
