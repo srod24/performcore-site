@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chat de PerformCore</title>
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="https://performcoregroup.com/">
+<meta name="theme-color" content="#1d211e">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<noscript><meta http-equiv="refresh" content="0;url=../#ask"></noscript>
+<style>
+html,body{margin:0;height:100%;background:#1d211e;color:#fff;font:16px/1.5 -apple-system,Segoe UI,Helvetica,Arial,sans-serif}
+body{display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
+p{margin:0;opacity:.85}a{color:#7ccf80}
+</style>
+</head>
+<body>
+<p>Abriendo el chat de PerformCore… <a href="../#ask">Toca aquí si no abre.</a></p>
+<script src="../lead.js"></script>
+<script>
+/* /pregunta: count the click, remember the source tag (?src=...), then open the home page with the chat open. */
+(function () {
+  var done = false;
+  function go() { if (done) return; done = true; location.replace("../#ask"); }
+  try { PCLead.Track.landing("/pregunta", "es").then(go, go); } catch (e) { go(); }
+  setTimeout(go, 1500);
+})();
+</script>
+</body>
+</html>

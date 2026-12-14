@@ -91,7 +91,8 @@
       details: clip(detailParts.filter(Boolean).join("\n\n"), 1800),
       website: "",
       page: page,
-      chat: (input.chat && typeof input.chat === "object") ? input.chat : undefined
+      chat: (input.chat && typeof input.chat === "object") ? input.chat : undefined,
+      attr: (input.attr && typeof input.attr === "object") ? input.attr : Track.leadAttr()
     };
   }
 
@@ -145,8 +146,103 @@
     });
   }
 
+
+  /* Trackable chat links: /ask (English) and /pregunta (Spanish). Counts the click, remembers where the visitor
+     came from for this visit, logs the first chat message, and tags a lead sent later in the same visit.
+     The visitor is a random id kept in localStorage and sent only as its SHA-256 hash. No IP, no cookies.
+     The key below is the project's public (publishable) key: it can only INSERT into link_clicks / link_events. */
+  var Track = (function () {
+    var SB = "https://jovhhdluaxydulcxrtqs.supabase.co/rest/v1/";
+    var PUB = "sb_publishable_PJdtXXUxaOKe1WAaJWIjRQ_bcMTplS7";
+    var VISIT_MS = 12 * 3600 * 1000;      // a visit's tag lasts 12 hours
+    var OPEN_MS = 2 * 60 * 1000;          // the "open the chat" hand-off from /ask lasts 2 minutes
+    function store() { try { return (typeof localStorage !== "undefined") ? localStorage : null; } catch (e) { return null; } }
+    function get(k) { try { var s = store(); return s ? s.getItem(k) : null; } catch (e) { return null; } }
+    function put(k, v) { try { var s = store(); if (s) s.setItem(k, v); } catch (e) {} }
+    function del(k) { try { var s = store(); if (s) s.removeItem(k); } catch (e) {} }
+    function cleanSrc(v) {
+      var s = String(v == null ? "" : v).toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24).replace(/-+$/g, "");
+      return s || "direct";
+    }
+    function isTest() { return get("pc-test") === "1"; }
+    function hex(buf) { var u = new Uint8Array(buf), o = ""; for (var i = 0; i < u.length; i++) o += (u[i] < 16 ? "0" : "") + u[i].toString(16); return o; }
+    function randomHex(n) {
+      var u = new Uint8Array(n);
+      try { (self.crypto || self.msCrypto).getRandomValues(u); } catch (e) { for (var i = 0; i < n; i++) u[i] = Math.floor(Math.random() * 256); }
+      return hex(u);
+    }
+    // Hash of the visitor's random id (never the id itself). Cached so it is computed once per browser.
+    function visitorHash() {
+      var cached = get("pc-vh");
+      if (cached && /^[0-9a-f]{64}$/.test(cached)) return Promise.resolve(cached);
+      var id = get("pc-vid");
+      if (!id) { id = randomHex(16); put("pc-vid", id); }
+      var done = function (h) { put("pc-vh", h); return h; };
+      try {
+        return self.crypto.subtle.digest("SHA-256", new TextEncoder().encode("pc|" + id)).then(function (b) { return done(hex(b)); }, function () { return done(randomHex(32)); });
+      } catch (e) { return Promise.resolve(done(randomHex(32))); }
+    }
+    function readAttr() {
+      try {
+        var a = JSON.parse(get("pc-attr") || "null");
+        if (!a || typeof a !== "object" || !(Date.now() - a.ts < VISIT_MS) || (a.link !== "/ask" && a.link !== "/pregunta") || !/^[0-9a-f]{64}$/.test(a.vh || "")) return null;
+        return a;
+      } catch (e) { return null; }
+    }
+    function writeAttr(a) { put("pc-attr", JSON.stringify(a)); }
+    function post(table, row) {
+      if (typeof fetch !== "function") return Promise.resolve(false);
+      return fetch(SB + table, {
+        method: "POST", keepalive: true, credentials: "omit",
+        headers: { "content-type": "application/json", apikey: PUB, Authorization: "Bearer " + PUB, Prefer: "return=minimal" },
+        body: JSON.stringify(row)
+      }).then(function (r) { return r.ok; }, function () { return false; });
+    }
+    function param(name) {
+      var m = new RegExp("[?&]" + name + "=([^&#]*)").exec((typeof location !== "undefined" && location.search) || "");
+      try { return m ? decodeURIComponent(m[1].replace(/\+/g, " ")) : ""; } catch (e) { return m ? m[1] : ""; }
+    }
+    // Called by /ask and /pregunta. Resolves when the click is logged (or after 1 second), then the page redirects.
+    function landing(link, lang) {
+      if (param("test") === "1" || param("pctest") === "1") put("pc-test", "1");
+      else if (param("test") === "0") del("pc-test");
+      var src = cleanSrc(param("src"));
+      put("pc-lang", lang === "es" ? "es" : "en");
+      return visitorHash().then(function (vh) {
+        var test = isTest();
+        writeAttr({ link: link, src: src, vh: vh, ts: Date.now(), test: test, started: false });
+        put("pc-open-chat", String(Date.now()));
+        var ua = String((typeof navigator !== "undefined" && navigator.userAgent) || "").slice(0, 400);
+        var sent = post("link_clicks", { path: link, src: src, user_agent: ua, visitor_hash: vh, is_test: test });
+        var cap = new Promise(function (res) { setTimeout(res, 1000); });
+        return Promise.race([sent, cap]);
+      });
+    }
+    // The home page asks once whether it should open the chat because the visitor came from /ask or /pregunta.
+    function consumeOpen() {
+      var t = Number(get("pc-open-chat") || 0);
+      del("pc-open-chat");
+      return !!t && Date.now() - t < OPEN_MS;
+    }
+    // First visitor message of a tagged visit.
+    function chatStarted() {
+      var a = readAttr();
+      if (!a || a.started) return false;
+      a.started = true; writeAttr(a);
+      post("link_events", { event_type: "chat_started", path: a.link, src: a.src, visitor_hash: a.vh, is_test: isTest() || a.test === true });
+      return true;
+    }
+    // Attached to every lead sent during a tagged visit (see buildUpstream).
+    function leadAttr() {
+      var a = readAttr();
+      return a ? { link: a.link, src: a.src, vh: a.vh, test: isTest() || a.test === true } : undefined;
+    }
+    return { cleanSrc: cleanSrc, isTest: isTest, visitorHash: visitorHash, landing: landing, consumeOpen: consumeOpen, chatStarted: chatStarted, leadAttr: leadAttr, readAttr: readAttr };
+  })();
+
   return {
     DEFAULT_ENDPOINT: DEFAULT_ENDPOINT,
+    Track: Track,
     GOALS: GOALS,
     mapService: mapService,
     buildUpstream: buildUpstream,

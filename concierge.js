@@ -39,7 +39,7 @@
   var leadSent = false;
   var anonSent = 0;
   var anonTimer = null;
-  var TEST_MODE = /[?&]pctest=1\b/.test(location.search);
+  var TEST_MODE = /[?&]pctest=1\b/.test(location.search) || !!(window.PCLead && PCLead.Track && PCLead.Track.isTest());
   function newSid() {
     var a = "abcdefghijklmnopqrstuvwxyz0123456789", out = "";
     try { var r = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(r); for (var i = 0; i < r.length; i++) out += a[r[i] % 36]; }
@@ -226,6 +226,7 @@
     if (!text || busy) return;
     busy = true;
     asked[text] = true;
+    try { if (window.PCLead && PCLead.Track) PCLead.Track.chatStarted(); } catch (e) {}
     addMsg("user", text, via || "typed");
     input.value = "";
     setChips([]);
@@ -341,6 +342,8 @@
     }
   }
   if (launch) launch.addEventListener("click", function () { setOpen(true); });
+  // Arrived from the /ask or /pregunta link: open the chat and focus the typing box.
+  try { if (window.PCLead && PCLead.Track && PCLead.Track.consumeOpen()) setOpen(true); } catch (e) {}
   if (closeBtn) closeBtn.addEventListener("click", function () { setOpen(false); });
 
   // Same launcher, parked at the corner once the chat scrolls away.
