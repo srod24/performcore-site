@@ -1,9 +1,10 @@
 /* PerformCore chat: ONE shared knowledge file for the English and Spanish chat.
-   Every answer here is backed by the live site (performcoregroup.com) or by Sean's approved
-   retail windshield prices. Anything not backed (car prices beyond the windshield, hours,
-   brands, deposit amount, cure time, mobile service, other warranties) is NOT stated:
-   the chat says Sean will give the exact answer and points to the call or the free quote.
-   Sources and open questions: /workspace/site-chat/knowledge-base.md (not public).
+   Auto tint prices are Sean's approved Option 1 retail card (Dec 17, 2026), matching the
+   live Stripe catalog. Prices are plus Florida sales tax at checkout (6% Collier, 6.5% Lee).
+   The $50 booking deposit is auto tint only. It comes off the final tint price, and the
+   deposit itself is not taxed. Home, business, and boat visits do not use that deposit.
+   Film brand names and tint rules are not stated. Sean confirms the exact price on a
+   written quote after seeing the vehicle.
    Loaded before chat-brain.js, bot.js and bot-es.js. No network calls. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -69,10 +70,10 @@
   // These never get the regular "starting at" car price. The chat says they are priced higher and Sean
   // gives the exact price on a free quote. Add or remove entries here (regex pieces, normalized text:
   // lowercase, no accents). Plain BMW, Mercedes, Audi and Lexus models are NOT on this list.
-  // LUXURY_FROM: Sean 4:29 PM Dec 9: "From $450". Leave "" to say "priced higher" with no number.
-  var LUXURY_FROM = "$450";
-  // ---------- EDIT ME: luxury two front windows / 2-door (Sean 4:41 PM Dec 9: "charge 195. to 225.") ----------
-  var LUXURY_FRONTS = { low: "$195", high: "$225" };
+  // LUXURY_FROM: Option 1 retail, exotic standard full tint, "from". Leave "" to say "priced higher" with no number.
+  var LUXURY_FROM = "$465";
+  // Exotic two front windows (ceramic): receptionist card $205 to $235. Stripe lists the top at $235.
+  var LUXURY_FRONTS = { low: "$205", high: "$235" };
   var LUXURY = [
     "ferrari", "lamborghini", "lambo", "mclaren", "porsche", "bentley", "rolls[ -]?royce", "aston[ -]?martin",
     "maserati", "bugatti", "lotus", "koenigsegg", "pagani",
@@ -84,37 +85,45 @@
     "lucid( air| gravity)?",
     "exotic", "exotics", "luxury", "high[ -]?end", "supercar", "exotico", "exoticos", "de lujo", "lujo"
   ];
-  // ---------- EDIT ME: premium brands (Sean 4:29 PM Dec 9: "BMW, Mercedes, Audi and Lexus $295 starting for sedans") ----------
-  // Sedans and coupes of these makes start at PREMIUM_SEDAN. SUVs/crossovers stay at the standard $325,
-  // large SUVs (PREMIUM_LARGE, plus the standard large list) at the standard $375.
+  // ---------- Premium brands (Option 1): BMW, Mercedes, Audi and Lexus sedans/coupes ----------
+  // Sedans and coupes of these makes start at PREMIUM_SEDAN. SUVs/crossovers stay at the standard SUV price,
+  // large SUVs (PREMIUM_LARGE, plus the standard large list) at the standard large-SUV price.
   // Models on the LUXURY list (G-Class, Maybach, AMG GT, R8, i8, M8) stay at LUXURY_FROM.
-  var PREMIUM_SEDAN = "$295";
+  var PREMIUM_SEDAN = "$305";
   var PREMIUM_MAKES = ["bmw", "mercedes", "mercedes[ -]benz", "benz", "audi", "lexus"];
   var PREMIUM_LARGE = ["bmw x7", "x7", "mercedes gls", "gls", "lexus lx", "lexus gx"];
-  // ---------- EDIT ME: ceramic "starting at" prices (Sean approved 4:59 PM Dec 9) ----------
-  // The ceramic upsell line adds the matching ceramic price after the standard price.
+  // ---------- Ceramic prices (Option 1, Dec 17, 2026). Revealed only after the standard price and the benefit line. ----------
+  // Full-vehicle figures are "starting at" (exotic is "from"). Two front windows are a set price.
+  // Windshield ceramic matches the standard windshield card: cars start at the same $160.
   var CERAMIC = {
-    sedan: "$425",            // sedan / coupe
-    premiumSedan: "$445",     // BMW / Mercedes / Audi / Lexus sedan or coupe
-    suv: "$475",              // SUV / pickup (premium-make SUVs too)
-    large: "$525",            // large SUV / van
-    luxury: "$650",           // exotic / luxury, "from"
-    fronts: "$225",           // two front windows
-    luxuryFrontsLow: "$275",  // exotic two front windows, range
-    luxuryFrontsHigh: "$300",
-    windshield: "$250",       // full windshield (cars, SUVs, small/midsize trucks)
-    windshieldTruckLow: "$275",  // full-size truck windshield (standard $175 to $200)
-    windshieldTruckHigh: "$300"
+    sedan: "$390",            // sedan / coupe
+    premiumSedan: "$410",     // BMW / Mercedes / Audi / Lexus sedan or coupe
+    suv: "$440",              // SUV / pickup (premium-make SUVs too)
+    large: "$515",            // large SUV / van
+    luxury: "$595",           // exotic / luxury, "from"
+    fronts: "$205",           // two front windows
+    luxuryFrontsLow: "$205",  // exotic two front windows, range
+    luxuryFrontsHigh: "$235",
+    windshield: "$160",          // full windshield, cars / SUVs / small-mid trucks (starting at)
+    windshieldTruckLow: "$185",  // full-size truck windshield
+    windshieldTruckHigh: "$210",
+    windshieldHeavy: "$210"      // heavy-duty truck windshield
   };
-  // ---------- Standard film "starting at" prices as numbers (used by the step-by-step qualify flow) ----------
-  // These must match the sentences in fact.priceClass / fact.auto below (the tests check that they do).
+  // ---------- Standard film prices (Option 1). Full tint is "starting at"; fronts, windshield, strip are set prices. ----------
+  // These must match the sentences in fact.priceClass / fact.auto below.
   var STANDARD = {
-    sedan: "$275", suv: "$325", large: "$375",   // full tint (premium-make sedans use PREMIUM_SEDAN, exotics LUXURY_FROM)
-    fronts: "$150",                              // two front windows
-    windshield: "$150",                          // cars, SUVs, small/midsize trucks
-    windshieldFullLow: "$175", windshieldFullHigh: "$200",   // full-size trucks
-    windshieldHeavy: "$200"                      // heavy-duty trucks (F-250 and bigger)
+    sedan: "$285", suv: "$340", large: "$390",   // full tint (premium-make sedans use PREMIUM_SEDAN, exotics LUXURY_FROM)
+    fronts: "$160",                              // two front windows
+    windshield: "$160",                          // cars, SUVs, small/midsize trucks
+    windshieldFullLow: "$185", windshieldFullHigh: "$210",   // full-size trucks
+    windshieldHeavy: "$210",                     // heavy-duty trucks (F-250 and bigger)
+    strip: "$70",                                // windshield sun visor strip, flat
+    removalFirst: "$105",                        // old tint removal, first hour
+    removalExtra: "$80"                          // each additional hour
   };
+  var DEPOSIT_URL = "https://buy.stripe.com/7sY6oz51s1ryfJReOid7q00";
+  var TAX_EN = "Plus tax at checkout (6% in Collier County, 6.5% in Lee County).";
+  var TAX_ES = "Más el impuesto al pagar (6% en el condado de Collier, 6.5% en el condado de Lee).";
   // Shade choices offered as quick replies (Sean 5:09 PM Dec 9).
   var SHADES = ["70%", "50%", "35%", "20%", "15%", "5%"];
   // Common typos, fixed before anything else reads the message.
@@ -180,11 +189,11 @@
       contact:
         "Call **" + PHONE + "** or email " + EMAIL + ". Or give me your name and number here and the team will reach out.",
       removal:
-        "Yes, old-tint removal is one of the jobs we do on vehicles. Bubbling, peeling or purple film can come off and be replaced. Tell us the vehicle and we'll quote it.",
+        "Yes, old-tint removal is one of the jobs we do on vehicles. Bubbling, peeling or purple film can come off and be replaced. It is " + STANDARD.removalFirst + " for the first hour and " + STANDARD.removalExtra + " for each additional hour. " + TAX_EN + " Sean confirms the time after seeing the vehicle.",
       freeQuote:
         "Quotes are free. Tell us about the glass (home, building or vehicle) and we reply with next steps and a time to measure."
     },
-    ws: { confirm: "The final price is confirmed when you request a quote. Use the free quote form and we'll lock it in.", unlisted: "The team will send a quote. Use the free quote form and we'll take it from there." },
+    ws: { confirm: "Sean confirms the exact price on a written quote after seeing the vehicle. " + TAX_EN + " Use the free quote form and we'll lock it in.", unlisted: "The team will send a quote. Use the free quote form and we'll take it from there." },
     guarantee: ["Yeah. We meet the industry standard of 95% contamination-free film. Small specks within that are normal.",
       "If you see bubbles, peeling, lifting edges, or contamination beyond that within 30 days, bring it back and we'll redo it free. That starts once the job is paid in full."],
     filmWarranty: "Film itself is covered by the manufacturer's warranty, where offered.",
@@ -202,14 +211,21 @@
     comAck: { office: "Your office", storefront: "A storefront", restaurant: "A restaurant", gym: "A gym", building: "A commercial building", business: "Your business" },
     marAck: "Your boat, got it.",
     fact: {
-      auto: "Full tint starts at $275 for a sedan or coupe, $325 for an SUV or pickup, and $375 for a large SUV or van. The two front windows start at $150. Car work is by appointment at our shop.",
-      removal: "We take off old tint (bubbling, peeling or purple film) and replace it. Sean gives you the exact price for removal on a free quote.",
-      luxury: "Exotic and luxury vehicles are priced higher. They take extra care and time, so Sean gives you the exact price on a free quote.",
-      priceClass: { sedan: "Price goes by vehicle size: full tint on a sedan or coupe starts at $275.", suv: "Price goes by vehicle size: full tint on an SUV or pickup starts at $325.", large: "Price goes by vehicle size: full tint on a large SUV or van starts at $375.", fronts: "They start at $150." },
+      auto: "Full tint starts at " + STANDARD.sedan + " for a sedan or coupe, " + STANDARD.suv + " for an SUV or pickup, and " + STANDARD.large + " for a large SUV or van. The two front windows are " + STANDARD.fronts + ". " + TAX_EN + " Sean confirms the exact price on a written quote after seeing the vehicle. Car work is by appointment at our shop.",
+      removal: "We take off old tint (bubbling, peeling or purple film) and replace it. Removal is " + STANDARD.removalFirst + " for the first hour and " + STANDARD.removalExtra + " for each additional hour. " + TAX_EN + " Sean confirms the time after seeing the vehicle.",
+      strip: "A windshield sun visor strip is a flat " + STANDARD.strip + ". " + TAX_EN,
+      luxury: "Exotic and luxury vehicles are from " + LUXURY_FROM + ". They take extra care and time, so Sean gives you the exact price on a free quote. " + TAX_EN,
+      tax: TAX_EN,
+      priceClass: {
+        sedan: "Price goes by vehicle size: full tint on a sedan or coupe starts at " + STANDARD.sedan + ". " + TAX_EN,
+        suv: "Price goes by vehicle size: full tint on an SUV or pickup starts at " + STANDARD.suv + ". " + TAX_EN,
+        large: "Price goes by vehicle size: full tint on a large SUV or van starts at " + STANDARD.large + ". " + TAX_EN,
+        fronts: "The two front windows are " + STANDARD.fronts + ". " + TAX_EN
+      },
       tesla: "Yes, we tint Teslas.",
       sunroof: "Sean will confirm the roof on your quote.",
       two: "Happy to do both. Each one is priced by vehicle size on your free quote.",
-      dark: "We'll go over shade options with you. If you want it darker to beat the heat, ceramic film keeps it cooler without going darker. Florida has darkness limits on car windows, so just ask if you want them.",
+      dark: "We'll go over shade options with you. If you want it darker to beat the heat, ceramic film keeps it cooler without going darker.",
       heatAuto: "Our standard film blocks UV, cuts glare and keeps the interior cooler. If heat is the big one, go ceramic: it blocks more heat without going darker, so the cabin stays cooler and your AC doesn't work as hard.",
       home: "We come out and measure for free (about 20 to 30 minutes), then price it per square foot by the film you pick.",
       com: "We do offices, gyms and plazas, plus storefront glass, scheduled around your business hours, with a free site visit and a written quote that lists every window.",
@@ -217,7 +233,7 @@
       quoteAfter: "Sean gives you the exact number on a free written quote.",
       reflective: "For homes we also do reflective film: it cuts the sun's glare and heat coming in, and gives you daytime privacy with a mirror look from outside. See it on a real job: Cooler inside, private by day, clear view out, on this page.",
       curtains: "Sean will confirm the side curtains on your quote.",
-      size: "Yes, price goes by vehicle size: full tint starts at $275 for a sedan or coupe, $325 for an SUV or pickup, and $375 for a large SUV or van. Sean gives you the exact price on a free quote.",
+      size: "Yes, price goes by vehicle size: full tint starts at " + STANDARD.sedan + " for a sedan or coupe, " + STANDARD.suv + " for an SUV or pickup, and " + STANDARD.large + " for a large SUV or van. Sean gives you the exact price on a free quote. " + TAX_EN,
       heat: "Rooms that bake in the afternoon stay cooler, and the AC runs less.",
       glare: "Film cuts glare, so screens are easy to see even when the sun hits the glass.",
       privacy: "We have daytime privacy films for street-facing glass.",
@@ -250,7 +266,7 @@
       priceCer: "Here's your price with ceramic:",
       priceQuoteOnly: "Here's what you picked:",
       total: "Total starting at {x}.", totalRange: "Total: {a} to {b}.", totalFixed: "Total: {x}.",
-      closing: "Sean confirms the exact price on a free quote.",
+      closing: "Sean confirms the exact price on a free quote after seeing the vehicle. " + TAX_EN,
       from: "starts at {x}", range: "{a} to {b}", quote: "exact price on a free quote",
       shadeUnset: " (shade to decide with Sean)", at: " at {shade}",
       parts: { full: "Full car", fronts: "Two front windows", ws: "Windshield", removal: "Old tint removal", rear: "Back window", sides: "Side windows", sunroof: "Sunroof", strip: "Windshield strip" },
@@ -260,7 +276,9 @@
       rmAgain: "Is it a vehicle, or a home or business?",
       rmVehAck: "A vehicle, got it.",
       rmHomeAck: "A home or business, got it.",
-      rmQuote: "Sean gives you the exact price for removal on a free quote."
+      removalLine: STANDARD.removalFirst + " for the first hour, " + STANDARD.removalExtra + " each additional hour",
+      rmQuote: "Old tint removal on a vehicle is " + STANDARD.removalFirst + " for the first hour and " + STANDARD.removalExtra + " for each additional hour. " + TAX_EN + " Sean confirms the time after seeing the vehicle.",
+      rmHomeQuote: "Sean gives you the exact price for removal on a free quote."
     },
     // How-to-measure video (Sean 5:32 PM Dec 9): chat button on the home and commercial paths.
     measureVideo: {
@@ -294,7 +312,9 @@
       brands: "We start you with our standard film, which blocks UV and cuts glare. The upgrade is ceramic: it blocks more heat without going darker, so the cabin stays cooler, the AC doesn't work as hard, and you still get UV protection. Sean will match the film to your glass on your free quote. Questions before then: call or text " + PHONE + " or email " + EMAIL + ".",
       heatAmountAuto: "Our standard film blocks UV, cuts glare and keeps the interior cooler. Ceramic blocks more heat without going darker, so the cabin stays cooler and the AC works less. Exact heat numbers depend on the film, so Sean gives you those on your quote.",
       heatAmountHome: "Rooms that bake in the afternoon stay cooler, and the AC runs less. Exact heat numbers depend on the film and the glass, so Sean gives you those on your quote.",
-      payment: "We ask for a deposit when you book. For home and business jobs, the deposit is 50% of your quote. Sean goes over the payment options on your quote. Questions: call or text " + PHONE + " or email " + EMAIL + ".",
+      payment: "Sean goes over payment on your written quote. Questions: call or text " + PHONE + " or email " + EMAIL + ".",
+      paymentAuto: "To hold an auto tint slot, the booking deposit is $50. It comes off the final tint price, and there's no tax on the deposit. Pay it here: " + DEPOSIT_URL,
+      paymentVisit: "Measuring a home or business is free, and so is coming out to see a boat. No deposit for those visits. Sean goes over payment on your written quote. Questions: call or text " + PHONE + " or email " + EMAIL + ".",
       cure: "Keep your windows up for 3 to 5 days after the install. A little haze or small water pockets are normal while the film cures and can take up to 30 days to clear. Wait 7 days before cleaning, then use an ammonia-free cleaner and a soft cloth only.",
       duration: "It depends on the vehicle and how many windows, so Sean gives you the time when he books you. Call or text " + PHONE + " or email " + EMAIL + " if you need it sooner.",
       sameDay: "Call or text Sean at " + PHONE + " or email " + EMAIL + " and he'll tell you the next opening. Or leave your name and number here.",
@@ -309,7 +329,8 @@
       reflective: "Yes, we do reflective film for homes. It cuts the sun's glare and heat coming in, and gives you daytime privacy with a mirror look from outside. See it on a real job: Cooler inside, private by day, clear view out, on this page. Price is quote only: Sean measures for free and gives you the exact number.",
       why: "Our promise: the most thorough window tint in Naples, guaranteed, or we redo it free. We measure first, put every window on a written quote, and walk the job with you after. You can see our work on this page.",
       about: "PerformCore is based in Naples and tints homes, buildings, vehicles and boats across Collier and Lee counties. For Sean's story, call or text him at " + PHONE + " or email " + EMAIL + ".",
-      ballpark: "Full tint starts at $275 for a sedan or coupe, $325 for an SUV or pickup, and $375 for a large SUV or van. Sean gives you the exact number on a free quote."
+      ballpark: "Full tint starts at " + STANDARD.sedan + " for a sedan or coupe, " + STANDARD.suv + " for an SUV or pickup, and " + STANDARD.large + " for a large SUV or van. Sean gives you the exact number on a free quote. " + TAX_EN,
+      deposit: "To hold your auto tint slot, the booking deposit is $50. It comes off the final tint price, and there's no tax on the deposit. Pay it here: " + DEPOSIT_URL
     }
   };
 
@@ -328,11 +349,11 @@
       privacy: "Tenemos **películas de privacidad para el día**, para vidrios que dan a la calle y vitrinas de negocios. Prefiero no prometer de más sobre la privacidad de noche; dinos qué quieres ocultar y elegimos la película correcta en la cotización.",
       security: "Puedes preguntarnos por la seguridad y la protección contra vidrios rotos; es una de las opciones en nuestro formulario de cotización. No tengo a la mano las especificaciones ni las clasificaciones de la película, así que no voy a prometer detalles. El equipo puede explicarte lo que es posible para tus vidrios.",
       process: "Empezamos con una visita y medición, y luego te damos una cotización por escrito antes de poner nada de película. Después de la instalación hacemos una revisión final contigo.",
-      removal: "Sí, quitar polarizado viejo es uno de los trabajos que hacemos en vehículos. El polarizado con burbujas, que se está despegando o que se puso morado se puede quitar y reemplazar. Dinos el vehículo y te cotizamos.",
+      removal: "Sí, quitar polarizado viejo es uno de los trabajos que hacemos en vehículos. El polarizado con burbujas, que se está despegando o que se puso morado se puede quitar y reemplazar. Cuesta " + STANDARD.removalFirst + " la primera hora y " + STANDARD.removalExtra + " cada hora adicional. " + TAX_ES + " Sean confirma el tiempo después de ver el vehículo.",
       contact: "Llama al **" + PHONE + "** o escribe a " + EMAIL + ".",
       guarantee: "Nuestra promesa: el polarizado de ventanas más completo de Naples, garantizado, o lo rehacemos gratis."
     },
-    ws: { confirm: "El precio final se confirma cuando pides tu cotización. Usa el formulario de cotización gratis y lo dejamos fijo.", unlisted: "El equipo te enviará una cotización. Usa el formulario de cotización gratis y nosotros nos encargamos." },
+    ws: { confirm: "Sean confirma el precio exacto en una cotización por escrito después de ver el vehículo. " + TAX_ES + " Usa el formulario de cotización gratis y lo dejamos fijo.", unlisted: "El equipo te enviará una cotización. Usa el formulario de cotización gratis y nosotros nos encargamos." },
     guarantee: ["Sí. Cumplimos con el estándar de la industria de 95% libre de contaminación en la película. Unas pocas motas dentro de ese margen son normales.",
       "Si ves burbujas, desprendimiento, bordes levantados o contaminación más allá de eso dentro de los 30 días, tráelo de vuelta y lo rehacemos gratis. Eso empieza cuando el trabajo está pagado en su totalidad."],
     filmWarranty: "La película en sí está cubierta por la garantía del fabricante, cuando la ofrece.",
@@ -350,14 +371,21 @@
     comAck: { office: "Tu oficina", storefront: "Una vitrina de negocio", restaurant: "Un restaurante", gym: "Un gimnasio", building: "Un edificio comercial", business: "Tu negocio" },
     marAck: "Tu bote, perfecto.",
     fact: {
-      auto: "El polarizado completo empieza en $275 para un sedán o coupé, $325 para una SUV o pickup y $375 para una SUV grande o van. Las dos ventanas de enfrente empiezan en $150. Los carros se hacen con cita en nuestro taller.",
-      removal: "Quitamos el polarizado viejo (con burbujas, despegado o morado) y lo reemplazamos. Sean te da el precio exacto de la remoción en una cotización gratis.",
-      luxury: "Los vehículos exóticos y de lujo tienen un precio más alto. Necesitan más cuidado y tiempo, así que Sean te da el precio exacto en una cotización gratis.",
-      priceClass: { sedan: "El precio va según el tamaño del vehículo: el polarizado completo de un sedán o coupé empieza en $275.", suv: "El precio va según el tamaño del vehículo: el polarizado completo de una SUV o pickup empieza en $325.", large: "El precio va según el tamaño del vehículo: el polarizado completo de una SUV grande o van empieza en $375.", fronts: "Empiezan en $150." },
+      auto: "El polarizado completo empieza en " + STANDARD.sedan + " para un sedán o coupé, " + STANDARD.suv + " para una SUV o pickup y " + STANDARD.large + " para una SUV grande o van. Las dos ventanas de enfrente cuestan " + STANDARD.fronts + ". " + TAX_ES + " Sean confirma el precio exacto en una cotización por escrito después de ver el vehículo. Los carros se hacen con cita en nuestro taller.",
+      removal: "Quitamos el polarizado viejo (con burbujas, despegado o morado) y lo reemplazamos. La remoción cuesta " + STANDARD.removalFirst + " la primera hora y " + STANDARD.removalExtra + " cada hora adicional. " + TAX_ES + " Sean confirma el tiempo después de ver el vehículo.",
+      strip: "La franja del parabrisas (visera) cuesta " + STANDARD.strip + " fijos. " + TAX_ES,
+      luxury: "Los vehículos exóticos y de lujo son desde " + LUXURY_FROM + ". Necesitan más cuidado y tiempo, así que Sean te da el precio exacto en una cotización gratis. " + TAX_ES,
+      tax: TAX_ES,
+      priceClass: {
+        sedan: "El precio va según el tamaño del vehículo: el polarizado completo de un sedán o coupé empieza en " + STANDARD.sedan + ". " + TAX_ES,
+        suv: "El precio va según el tamaño del vehículo: el polarizado completo de una SUV o pickup empieza en " + STANDARD.suv + ". " + TAX_ES,
+        large: "El precio va según el tamaño del vehículo: el polarizado completo de una SUV grande o van empieza en " + STANDARD.large + ". " + TAX_ES,
+        fronts: "Las dos ventanas de enfrente cuestan " + STANDARD.fronts + ". " + TAX_ES
+      },
       tesla: "Sí, polarizamos Teslas.",
       sunroof: "Sean te confirma lo del techo en tu cotización.",
       two: "Con gusto hacemos los dos. Cada uno se cotiza según el tamaño del vehículo, gratis.",
-      dark: "Vemos contigo las opciones de tono. Si lo quieres más oscuro por el calor, la película cerámica lo mantiene más fresco sin ser más oscura. Florida tiene límites de oscuridad en las ventanas de los carros; pregúntame si quieres saberlos.",
+      dark: "Vemos contigo las opciones de tono. Si lo quieres más oscuro por el calor, la película cerámica lo mantiene más fresco sin ser más oscura.",
       heatAuto: "Nuestra película estándar bloquea los rayos UV, reduce el reflejo y mantiene el interior más fresco. Si el calor es lo principal, ve por la cerámica: bloquea más calor sin ser más oscura, así que la cabina se mantiene más fresca y el aire acondicionado trabaja menos.",
       home: "Vamos a medir gratis (unos 20 a 30 minutos) y el precio es por pie cuadrado según la película que elijas.",
       com: "Hacemos oficinas, gimnasios y plazas, además de vitrinas de negocios, según el horario de tu negocio, con visita gratis y una cotización por escrito que lista cada ventana.",
@@ -365,7 +393,7 @@
       quoteAfter: "Sean te da el número exacto en una cotización gratis por escrito.",
       reflective: "Para casas también tenemos película reflectiva: reduce el reflejo y el calor del sol que entra, y te da privacidad de día con un acabado de espejo por fuera. Míralo en un trabajo real: Más fresco adentro, privacidad de día y la vista siempre clara, en esta página.",
       curtains: "Sean te confirma lo de las cortinas laterales en tu cotización.",
-      size: "Sí, el precio va según el tamaño del vehículo: el polarizado completo empieza en $275 para un sedán o coupé, $325 para una SUV o pickup y $375 para una SUV grande o van. Sean te da el precio exacto en una cotización gratis.",
+      size: "Sí, el precio va según el tamaño del vehículo: el polarizado completo empieza en " + STANDARD.sedan + " para un sedán o coupé, " + STANDARD.suv + " para una SUV o pickup y " + STANDARD.large + " para una SUV grande o van. Sean te da el precio exacto en una cotización gratis. " + TAX_ES,
       heat: "Los cuartos que se calientan en la tarde se mantienen más frescos y el aire acondicionado trabaja menos.",
       glare: "La película reduce el reflejo, así que las pantallas se ven bien aunque el sol pegue en el vidrio.",
       privacy: "Tenemos películas de privacidad para el día, para vidrios que dan a la calle.",
@@ -398,7 +426,7 @@
       priceCer: "Este es tu precio con cerámica:",
       priceQuoteOnly: "Esto es lo que elegiste:",
       total: "Total desde {x}.", totalRange: "Total: entre {a} y {b}.", totalFixed: "Total: {x}.",
-      closing: "Sean confirma el precio exacto en una cotización gratis.",
+      closing: "Sean confirma el precio exacto en una cotización gratis después de ver el vehículo. " + TAX_ES,
       from: "empieza en {x}", range: "entre {a} y {b}", quote: "precio exacto en una cotización gratis",
       shadeUnset: " (tono por definir con Sean)", at: " al {shade}",
       parts: { full: "Carro completo", fronts: "Dos ventanas de enfrente", ws: "Parabrisas", removal: "Quitar polarizado viejo", rear: "Vidrio de atrás", sides: "Ventanas de los lados", sunroof: "Techo de vidrio", strip: "Franja del parabrisas" },
@@ -408,7 +436,9 @@
       rmAgain: "¿Es para un vehículo, o para una casa o negocio?",
       rmVehAck: "Un vehículo, perfecto.",
       rmHomeAck: "Una casa o negocio, perfecto.",
-      rmQuote: "Sean te da el precio exacto de la remoción en una cotización gratis."
+      removalLine: STANDARD.removalFirst + " la primera hora, " + STANDARD.removalExtra + " cada hora adicional",
+      rmQuote: "Quitar el polarizado viejo de un vehículo cuesta " + STANDARD.removalFirst + " la primera hora y " + STANDARD.removalExtra + " cada hora adicional. " + TAX_ES + " Sean confirma el tiempo después de ver el vehículo.",
+      rmHomeQuote: "Sean te da el precio exacto de la remoción en una cotización gratis."
     },
     measureVideo: {
       line: "Mándanos tus medidas, o deja que Sean mida gratis.",
@@ -441,7 +471,9 @@
       brands: "Empezamos con nuestra película estándar, que bloquea los rayos UV y reduce el reflejo. La mejora es la cerámica: bloquea más calor sin ser más oscura, así que la cabina se mantiene más fresca, el aire acondicionado trabaja menos y sigues protegido de los rayos UV. Sean escoge la película para tu vidrio en tu cotización gratis. Preguntas antes: llama o manda texto al " + PHONE + " o escribe a " + EMAIL + ".",
       heatAmountAuto: "Nuestra película estándar bloquea los rayos UV, reduce el reflejo y mantiene el interior más fresco. La cerámica bloquea más calor sin ser más oscura, así que la cabina se mantiene más fresca y el aire acondicionado trabaja menos. Las cifras exactas de calor dependen de la película, así que Sean te las da en tu cotización.",
       heatAmountHome: "Los cuartos que se calientan en la tarde se mantienen más frescos y el aire acondicionado trabaja menos. Las cifras exactas dependen de la película y del vidrio, así que Sean te las da en tu cotización.",
-      payment: "Pedimos un depósito cuando agendas. Para trabajos de casas y negocios, el depósito es el 50% de tu cotización. Sean te explica las formas de pago en tu cotización. Preguntas: llama o manda texto al " + PHONE + " o escribe a " + EMAIL + ".",
+      payment: "Sean te explica el pago en tu cotización por escrito. Preguntas: llama o manda texto al " + PHONE + " o escribe a " + EMAIL + ".",
+      paymentAuto: "Para apartar una cita de polarizado de auto, el depósito es de $50. Se descuenta del precio final del polarizado, y el depósito no lleva impuesto. Págalo aquí: " + DEPOSIT_URL,
+      paymentVisit: "Medir una casa o un negocio es gratis, y también ir a ver un bote. Esas visitas no llevan depósito. Sean te explica el pago en tu cotización por escrito. Preguntas: llama o manda texto al " + PHONE + " o escribe a " + EMAIL + ".",
       cure: "No bajes las ventanas por 3 a 5 días después de la instalación. Un poco de neblina o pequeñas bolsitas de agua son normales mientras la película se cura y pueden tardar hasta 30 días en desaparecer. Espera 7 días antes de limpiar, y luego usa solo un limpiador sin amoníaco y un paño suave.",
       duration: "Depende del vehículo y de cuántas ventanas, así que Sean te da el tiempo cuando te agenda. Llama o manda texto al " + PHONE + " o escribe a " + EMAIL + " si lo necesitas antes.",
       sameDay: "Llama o manda texto a Sean al " + PHONE + " o escribe a " + EMAIL + " y te dice cuándo hay espacio. O déjame tu nombre y número aquí.",
@@ -456,7 +488,8 @@
       reflective: "Sí, tenemos película reflectiva para casas. Reduce el reflejo y el calor del sol que entra, y te da privacidad de día con un acabado de espejo por fuera. Míralo en un trabajo real: Más fresco adentro, privacidad de día y la vista siempre clara, en esta página. El precio es solo por cotización: Sean mide gratis y te da el número exacto.",
       why: "Nuestra promesa: el polarizado de ventanas más completo de Naples, garantizado, o lo rehacemos gratis. Medimos primero, ponemos cada ventana en una cotización por escrito y revisamos el trabajo contigo al final. Puedes ver nuestro trabajo en esta página.",
       about: "PerformCore está en Naples y polariza casas, edificios, vehículos y botes en los condados de Collier y Lee. Para conocer más de Sean, llámalo o mándale texto al " + PHONE + " o escribe a " + EMAIL + ".",
-      ballpark: "El polarizado completo empieza en $275 para un sedán o coupé, $325 para una SUV o pickup y $375 para una SUV grande o van. Sean te da el número exacto en una cotización gratis."
+      ballpark: "El polarizado completo empieza en " + STANDARD.sedan + " para un sedán o coupé, " + STANDARD.suv + " para una SUV o pickup y " + STANDARD.large + " para una SUV grande o van. Sean te da el número exacto en una cotización gratis. " + TAX_ES,
+      deposit: "Para apartar tu cita de polarizado de auto, el depósito es de $50. Se descuenta del precio final del polarizado, y el depósito no lleva impuesto. Págalo aquí: " + DEPOSIT_URL
     }
   };
 
