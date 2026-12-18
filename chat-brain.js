@@ -334,8 +334,11 @@
 
     function leadOffer(parts) {
       var haveVeh = B.div !== "auto" || B.model || ctx.ymm || B.two;
-      // Vehicles: start with standard film, then offer ceramic by the problem it fixes (once per chat).
-      if (B.div === "auto" && !B.facts.heatAuto && !B.facts.ceramic && B.scope.indexOf("removal") < 0) { B.facts.ceramic = 1; parts.push(B.luxuryWs ? S.fact.ceramic : ceramicLine()); }
+      var filmJob = B.scope.some(function (s) { return s === "full" || s === "fronts" || s === "ws" || s === "rear" || s === "sides" || s === "sunroof"; });
+      // Vehicles: start with standard film, then offer ceramic by the problem it fixes (once per chat). Strip-only and removal-only stay on their own prices.
+      if (B.div === "auto" && !B.facts.heatAuto && !B.facts.ceramic && B.scope.indexOf("removal") < 0 && (filmJob || !B.scope.length)) { B.facts.ceramic = 1; parts.push(B.luxuryWs ? S.fact.ceramic : ceramicLine()); }
+      // $50 booking deposit holds an auto tint slot only. Home, business, and boat visits do not get it.
+      if (B.div === "auto" && !B.facts.deposit && S.topic.deposit) { B.facts.deposit = 1; parts.push(S.topic.deposit); }
       parts.push(haveVeh ? S.leadOffer : S.leadOfferVeh);
       parts.push(S.ask.name);
       ctx.lead = { step: "name" };
@@ -360,7 +363,7 @@
     function factOnce(key) { if (B.facts[key]) return null; B.facts[key] = 1; return S.fact[key]; }
 
 
-    // Retail "starting at" prices (Sean 3:51 PM Dec 9): sedan/coupe $275, SUV/pickup $325, large SUV/van $375, two front windows $150.
+    // Retail "starting at" prices (Option 1, Dec 17, 2026). Numbers live in chat-kb.js.
     var LARGE_RE = rx("suburban|expedition|tahoe|yukon|escalade|sequoia|navigator|armada|wagoneer|grand wagoneer|land cruiser|qx80");
 
     // Exotic / high-end luxury list lives in chat-kb.js (LUXURY). Remembered for the whole chat.
@@ -368,11 +371,12 @@
     function luxuryText() {
       var from = K.LUXURY_FROM || "";
       if (!from) return S.fact.luxury;
-      return lang === "es" ? "Los vehículos exóticos y de lujo empiezan en " + from + ". Sean te da el precio exacto en una cotización gratis."
-                           : "Exotic and luxury vehicles start at " + from + ". Sean gives you the exact price on a free quote.";
+      var tax = S.fact.tax ? " " + S.fact.tax : "";
+      return lang === "es" ? "Los vehículos exóticos y de lujo son desde " + from + ". Sean te da el precio exacto en una cotización gratis." + tax
+                           : "Exotic and luxury vehicles are from " + from + ". Sean gives you the exact price on a free quote." + tax;
     }
 
-    // Premium brands (BMW, Mercedes, Audi, Lexus): sedans/coupes PREMIUM_SEDAN; SUVs standard $325; large standard $375.
+    // Premium brands (BMW, Mercedes, Audi, Lexus): sedans/coupes PREMIUM_SEDAN; SUVs use the standard SUV price; large use the standard large price.
     var PREM_RE = new RegExp("(^|\\s)(" + (K.PREMIUM_MAKES || ["bmw"]).join("|") + ")(\\s|$)");
     var PREM_LARGE_RE = new RegExp("(^|\\s)(" + (K.PREMIUM_LARGE || ["x7"]).join("|") + ")(\\s|$)");
     function premiumBody() {
@@ -394,18 +398,21 @@
       if (/\blexus\b/.test(t)) return "Lexus";
       return "BMW, Mercedes, Audi and Lexus";
     }
+    function taxTail() { return S.fact.tax ? " " + S.fact.tax : ""; }
     function premiumSedanText() {
-      var price = K.PREMIUM_SEDAN || "$295", mk = premiumMake();
+      var price = K.PREMIUM_SEDAN, mk = premiumMake();
       if (lang === "es") {
         mk = mk.replace(" and ", " y ");
-        return "El precio va según el tamaño del vehículo: el polarizado completo de un sedán o coupé " + mk + " empieza en " + price + ".";
+        return "El precio va según el tamaño del vehículo: el polarizado completo de un sedán o coupé " + mk + " empieza en " + price + "." + taxTail();
       }
-      return "Price goes by vehicle size: full tint on " + (/^A/.test(mk) ? "an " : "a ") + mk + " sedan or coupe starts at " + price + ".";
+      return "Price goes by vehicle size: full tint on " + (/^A/.test(mk) ? "an " : "a ") + mk + " sedan or coupe starts at " + price + "." + taxTail();
     }
     function premiumUnknownText() {
-      var price = K.PREMIUM_SEDAN || "$295", mk = premiumMake();
-      return lang === "es" ? "El precio va según el tamaño del vehículo: los sedanes " + mk.replace(" and ", " y ") + " empiezan en " + price + ", las SUV en $325."
-                           : "Price goes by vehicle size: " + mk + " sedans start at " + price + ", SUVs at $325.";
+      var price = K.PREMIUM_SEDAN, mk = premiumMake();
+      var suv = (K.STANDARD && K.STANDARD.suv) || "";
+      var large = (K.STANDARD && K.STANDARD.large) || "";
+      return lang === "es" ? "El precio va según el tamaño del vehículo: los sedanes " + mk.replace(" and ", " y ") + " empiezan en " + price + ", las SUV en " + suv + " y las SUV grandes o vans en " + large + "." + taxTail()
+                           : "Price goes by vehicle size: " + mk + " sedans start at " + price + ", SUVs at " + suv + ", and large SUVs or vans at " + large + "." + taxTail();
     }
 
     function autoPriceText() {
@@ -421,6 +428,7 @@
                              : "On exotic and luxury vehicles, the two front windows run " + lf.low + " to " + lf.high + ". Sean confirms the exact price on a free quote.";
       }
       if (B.luxury) { B.facts.auto = 1; B.facts.luxurySaid = 1; B.cerKey = "luxury"; return luxuryText(); }
+      if (sc.indexOf("strip") >= 0 && sc.indexOf("full") < 0 && sc.indexOf("fronts") < 0 && sc.indexOf("ws") < 0) return S.fact.strip;
       if (sc.indexOf("removal") >= 0 || sc.indexOf("strip") >= 0) return null;
       if (sc.indexOf("fronts") >= 0 && sc.indexOf("full") < 0) { B.cerKey = "fronts"; return S.fact.priceClass.fronts; }
       if ((sc.indexOf("rear") >= 0 || sc.indexOf("sides") >= 0) && sc.indexOf("full") < 0) return null;
@@ -452,25 +460,28 @@
         case "suv": return es ? "La cerámica en una SUV o pickup empieza en " + c.suv + "." : "Ceramic on an SUV or pickup starts at " + c.suv + ".";
         case "large": return es ? "La cerámica en una SUV grande o van empieza en " + c.large + "." : "Ceramic on a large SUV or van starts at " + c.large + ".";
         case "luxury": return es ? "La cerámica en vehículos exóticos y de lujo empieza en " + c.luxury + "." : "Ceramic on exotic and luxury vehicles starts at " + c.luxury + ".";
-        case "fronts": return es ? "La cerámica en las dos ventanas de enfrente empieza en " + c.fronts + "." : "Ceramic on the two front windows starts at " + c.fronts + ".";
+        case "fronts": return es ? "La cerámica en las dos ventanas de enfrente cuesta " + c.fronts + "." : "Ceramic on the two front windows is " + c.fronts + ".";
         case "luxuryFronts": return es ? "La cerámica en las dos ventanas de enfrente de vehículos exóticos y de lujo cuesta entre " + c.luxuryFrontsLow + " y " + c.luxuryFrontsHigh + "."
                                        : "Ceramic on the two front windows of exotic and luxury vehicles runs " + c.luxuryFrontsLow + " to " + c.luxuryFrontsHigh + ".";
-        case "premiumUnknown": return es ? "La cerámica: sedanes " + premiumMake() + " desde " + c.premiumSedan + ", SUV desde " + c.suv + "."
-                                         : "Ceramic: " + premiumMake() + " sedans from " + c.premiumSedan + ", SUVs from " + c.suv + ".";
-        case "all": return es ? "La cerámica empieza en " + c.sedan + " para un sedán o coupé, " + c.suv + " para una SUV o pickup y " + c.large + " para una SUV grande o van. Las dos ventanas de enfrente en cerámica empiezan en " + c.fronts + "."
-                              : "Ceramic starts at " + c.sedan + " for a sedan or coupe, " + c.suv + " for an SUV or pickup, and " + c.large + " for a large SUV or van. Ceramic on the two front windows starts at " + c.fronts + ".";
+        case "premiumUnknown": return es ? "La cerámica: sedanes " + premiumMake() + " desde " + c.premiumSedan + ", SUV desde " + c.suv + ", SUV grande o van desde " + c.large + "."
+                                         : "Ceramic: " + premiumMake() + " sedans from " + c.premiumSedan + ", SUVs from " + c.suv + ", large SUVs or vans from " + c.large + ".";
+        case "all": return es ? "La cerámica empieza en " + c.sedan + " para un sedán o coupé, " + c.suv + " para una SUV o pickup y " + c.large + " para una SUV grande o van. Las dos ventanas de enfrente en cerámica cuestan " + c.fronts + "."
+                              : "Ceramic starts at " + c.sedan + " for a sedan or coupe, " + c.suv + " for an SUV or pickup, and " + c.large + " for a large SUV or van. Ceramic on the two front windows is " + c.fronts + ".";
         case "windshield": return es ? "El parabrisas completo en cerámica empieza en " + c.windshield + "." : "Ceramic on a full windshield starts at " + c.windshield + ".";
-        case "windshieldTruck": return es ? "El parabrisas completo en cerámica de una camioneta de tamaño completo o de trabajo pesado cuesta entre " + c.windshieldTruckLow + " y " + c.windshieldTruckHigh + "."
-                                          : "Ceramic on a truck windshield (full-size or heavy-duty) runs " + c.windshieldTruckLow + " to " + c.windshieldTruckHigh + ".";
-        case "windshieldAll": return es ? "El parabrisas completo en cerámica empieza en " + c.windshield + " en carros, SUV y camionetas pequeñas o medianas; en camionetas de tamaño completo y de trabajo pesado cuesta entre " + c.windshieldTruckLow + " y " + c.windshieldTruckHigh + "."
-                                        : "Ceramic on a full windshield starts at " + c.windshield + " on cars, SUVs, and small or midsize trucks; full-size and heavy-duty trucks run " + c.windshieldTruckLow + " to " + c.windshieldTruckHigh + ".";
+        case "windshieldTruck": return es ? "El parabrisas completo en cerámica de una camioneta de tamaño completo cuesta entre " + c.windshieldTruckLow + " y " + c.windshieldTruckHigh + "."
+                                          : "Ceramic on a full-size truck windshield runs " + c.windshieldTruckLow + " to " + c.windshieldTruckHigh + ".";
+        case "windshieldHeavy": return es ? "El parabrisas completo en cerámica de una camioneta de trabajo pesado cuesta " + (c.windshieldHeavy || c.windshieldTruckHigh) + "."
+                                          : "Ceramic on a heavy-duty truck windshield is " + (c.windshieldHeavy || c.windshieldTruckHigh) + ".";
+        case "windshieldAll": return es ? "El parabrisas completo en cerámica empieza en " + c.windshield + " en carros, SUV y camionetas pequeñas o medianas. En una camioneta de tamaño completo cuesta entre " + c.windshieldTruckLow + " y " + c.windshieldTruckHigh + ". En una de trabajo pesado cuesta " + (c.windshieldHeavy || c.windshieldTruckHigh) + "."
+                                        : "Ceramic on a full windshield starts at " + c.windshield + " on cars, SUVs, and small or midsize trucks. Full-size trucks run " + c.windshieldTruckLow + " to " + c.windshieldTruckHigh + ". Heavy-duty trucks are " + (c.windshieldHeavy || c.windshieldTruckHigh) + ".";
       }
       return "";
     }
     function ceramicListText() {
       var c = CER;
-      if (lang === "es") return "Precios de cerámica (desde): polarizado completo " + c.sedan + " sedán o coupé, " + c.premiumSedan + " sedán BMW, Mercedes, Audi o Lexus, " + c.suv + " SUV o pickup, " + c.large + " SUV grande o van, y desde " + c.luxury + " vehículos exóticos y de lujo. Las dos ventanas de enfrente en cerámica empiezan en " + c.fronts + " (" + c.luxuryFrontsLow + " a " + c.luxuryFrontsHigh + " en exóticos y de lujo). Parabrisas completo en cerámica desde " + c.windshield + " (" + c.windshieldTruckLow + " a " + c.windshieldTruckHigh + " en camionetas de tamaño completo y de trabajo pesado). Sean confirma el precio exacto en una cotización gratis.";
-      return "Ceramic prices (starting at): full tint " + c.sedan + " sedan or coupe, " + c.premiumSedan + " BMW, Mercedes, Audi or Lexus sedan, " + c.suv + " SUV or pickup, " + c.large + " large SUV or van, and from " + c.luxury + " exotic and luxury vehicles. Ceramic on the two front windows starts at " + c.fronts + " (" + c.luxuryFrontsLow + " to " + c.luxuryFrontsHigh + " on exotic and luxury). Ceramic on a full windshield starts at " + c.windshield + " (" + c.windshieldTruckLow + " to " + c.windshieldTruckHigh + " on full-size and heavy-duty trucks). Sean confirms the exact price on a free quote.";
+      var tax = S.fact.tax ? " " + S.fact.tax : "";
+      if (lang === "es") return "Precios de cerámica (desde): polarizado completo " + c.sedan + " sedán o coupé, " + c.premiumSedan + " sedán BMW, Mercedes, Audi o Lexus, " + c.suv + " SUV o pickup, " + c.large + " SUV grande o van, y desde " + c.luxury + " vehículos exóticos y de lujo. Las dos ventanas de enfrente en cerámica cuestan " + c.fronts + " (" + c.luxuryFrontsLow + " a " + c.luxuryFrontsHigh + " en exóticos y de lujo). Parabrisas completo en cerámica desde " + c.windshield + " (" + c.windshieldTruckLow + " a " + c.windshieldTruckHigh + " en camionetas de tamaño completo, " + (c.windshieldHeavy || c.windshieldTruckHigh) + " en trabajo pesado). Sean confirma el precio exacto en una cotización gratis." + tax;
+      return "Ceramic prices (starting at): full tint " + c.sedan + " sedan or coupe, " + c.premiumSedan + " BMW, Mercedes, Audi or Lexus sedan, " + c.suv + " SUV or pickup, " + c.large + " large SUV or van, and from " + c.luxury + " exotic and luxury vehicles. Ceramic on the two front windows is " + c.fronts + " (" + c.luxuryFrontsLow + " to " + c.luxuryFrontsHigh + " on exotic and luxury). Ceramic on a full windshield starts at " + c.windshield + " (" + c.windshieldTruckLow + " to " + c.windshieldTruckHigh + " on a full-size truck, " + (c.windshieldHeavy || c.windshieldTruckHigh) + " on a heavy-duty truck). Sean confirms the exact price on a free quote." + tax;
     }
     function ceramicLine(key) {
       var cp = ceramicPriceText(key || B.cerKey || "all");
@@ -482,16 +493,18 @@
       if (!r || B.facts.ceramicWs) return r;
       var msgs = (r.messages || [r.text]).slice();
       var all = msgs.join(" ");
-      var truck = /\$175/.test(all), heavy = /\*\*\$200\*\*/.test(all), reg = /\*\*\$150\*\*/.test(all);
+      var truck = /\$185/.test(all), heavy = /\*\*\$210\*\*/.test(all), reg = /\*\*\$160\*\*/.test(all);
       var key = null;
       if (truck && heavy && reg) key = "windshieldAll";
-      else if ((truck || heavy) && !reg) key = "windshieldTruck"; // full-size and heavy-duty trucks: same ceramic band (Sean 5:02 PM)
+      else if (heavy && !truck && !reg) key = "windshieldHeavy";
+      else if (truck && !reg) key = "windshieldTruck";
       else if (reg && !truck && !heavy) key = "windshield";
       if (!key) return r;
       var cp = ceramicPriceText(key);
       if (!cp) return r;
       B.facts.ceramicWs = 1;
-      msgs.splice(1, 0, cp);
+      // Standard price is already in the first line. Benefits first, then the ceramic price.
+      msgs.splice(1, 0, S.fact.ceramic + " " + cp);
       return out(msgs, r.quick, { lead: r.lead, intake: r.intake });
     }
 
@@ -519,7 +532,7 @@
       if (p.scopes.indexOf("removal") >= 0) f = factOnce("removal");
       else if (p.scopes.indexOf("sunroof") >= 0) f = factOnce("sunroof");
       if (!f && /tesla|cybertruck/i.test(B.model || "")) f = factOnce("tesla");
-      if (!f && p.priceQ) f = autoPriceText();
+      if (!f && p.priceQ) { f = autoPriceText(); if (f) B.facts.auto = 1; }
       if (!f && p.two) f = factOnce("two");
       if (!f && p.dark && !p.law) f = factOnce("dark");
       if (!f && p.goal === "heat") f = factOnce("heatAuto");
@@ -615,7 +628,10 @@
       if (RX.cure.test(t)) hit("cure time question", [T.cure]);
       if (RX.duration.test(t)) hit("job length question", [T.duration]);
       if (RX.hours.test(t)) hit("hours question", [T.hours]);
-      if (RX.payment.test(t) && (p.q || p.words <= 4)) hit("payment question", [T.payment]);
+      if (RX.payment.test(t) && (p.q || p.words <= 4 || /\b(deposit|deposito|anticipo|enganche)\b/.test(t))) {
+        var pay = (d === "res" || d === "com" || d === "mar") ? T.paymentVisit : ((d === "auto" || hasCar) ? T.paymentAuto : T.payment);
+        hit("payment question", [pay]);
+      }
       if (p.q && RX.heatQ.test(t) && RX.heat.test(t)) hit("heat question", [d === "res" || d === "com" ? T.heatAmountHome : T.heatAmountAuto]);
       var heatHit = p.q && RX.heatQ.test(t) && RX.heat.test(t);
       if (RX.brandNames.test(t) || (p.q && RX.brands.test(t) && !heatHit)) hit("film brands question", [T.brands]);
@@ -884,7 +900,7 @@
           return lf.low && lf.high ? { kind: "range", lo: qNum(lf.low), hi: qNum(lf.high) } : Q;
         }
         var fv = cer ? C.fronts : ST.fronts;
-        return fv ? { kind: "from", lo: qNum(fv) } : Q;
+        return fv ? { kind: "fixed", lo: qNum(fv) } : Q;
       }
       if (k === "ws") {
         if (key === "luxury") return Q;                                // exotic windshields stay quote-only, either film
@@ -892,12 +908,15 @@
         var tier = qWsTier();
         if (tier === "truck") return Q;
         if (tier === "regular") return cer ? { kind: "from", lo: qNum(C.windshield) } : { kind: "fixed", lo: qNum(ST.windshield) };
-        if (cer) return { kind: "range", lo: qNum(C.windshieldTruckLow), hi: qNum(C.windshieldTruckHigh) };
-        return tier === "heavy" ? { kind: "fixed", lo: qNum(ST.windshieldHeavy) } : { kind: "range", lo: qNum(ST.windshieldFullLow), hi: qNum(ST.windshieldFullHigh) };
+        if (tier === "heavy") return { kind: "fixed", lo: qNum(cer ? (C.windshieldHeavy || ST.windshieldHeavy) : ST.windshieldHeavy) };
+        return { kind: "range", lo: qNum(cer ? C.windshieldTruckLow : ST.windshieldFullLow), hi: qNum(cer ? C.windshieldTruckHigh : ST.windshieldFullHigh) };
       }
-      return Q;   // removal, back window, sides, sunroof, strip: exact price on a free quote
+      if (k === "strip") return ST.strip ? { kind: "fixed", lo: qNum(ST.strip) } : Q;
+      if (k === "removal") return { kind: "note", text: QF.removalLine || QF.rmQuote };
+      return Q;   // back window, sides, sunroof: exact price on a free quote
     }
     function qLineText(L) {
+      if (L.kind === "note") return L.text;
       if (L.kind === "from") return qFill(QF.from, { x: qMoney(L.lo) });
       if (L.kind === "fixed") return qMoney(L.lo);
       if (L.kind === "range") return qFill(QF.range, { a: qMoney(L.lo), b: qMoney(L.hi) });
@@ -908,17 +927,22 @@
       var msg = [film === "ceramic" ? QF.priceCer : QF.priceStd].concat(lines.map(function (e) {
         return "\u2022 " + QF.parts[e.x.k] + qShadeLabel(e.x) + ": " + qLineText(e.L);
       })).join("\n");
-      var allNum = lines.length >= 2 && lines.every(function (e) { return e.L.kind !== "quote"; });
+      var priced = lines.filter(function (e) { return e.L.kind !== "note"; });
+      var allNum = priced.length >= 2 && priced.every(function (e) { return e.L.kind !== "quote"; });
       if (allNum) {
         var lo = 0, hi = 0, anyFrom = false, anyRange = false;
-        lines.forEach(function (e) { lo += e.L.lo; hi += (e.L.hi != null ? e.L.hi : e.L.lo); if (e.L.kind === "from") anyFrom = true; if (e.L.kind === "range") anyRange = true; });
+        priced.forEach(function (e) { lo += e.L.lo; hi += (e.L.hi != null ? e.L.hi : e.L.lo); if (e.L.kind === "from") anyFrom = true; if (e.L.kind === "range") anyRange = true; });
         msg += "\n" + (anyFrom ? qFill(QF.total, { x: qMoney(lo) }) : anyRange ? qFill(QF.totalRange, { a: qMoney(lo), b: qMoney(hi) }) : qFill(QF.totalFixed, { x: qMoney(lo) }));
       }
       return { text: msg, anyNumber: lines.some(function (e) { return e.L.kind !== "quote"; }) };
     }
     function qFilmMatters(key) {
-      // Ask standard vs ceramic only when at least one picked part has a number in either film.
-      return B.q.parts.some(function (x) { return qLine(x.k, "standard", key).kind !== "quote" || qLine(x.k, "ceramic", key).kind !== "quote"; });
+      // Ask standard vs ceramic only when a tinted part has a number. Removal hours and the visor strip are the same either film.
+      return B.q.parts.some(function (x) {
+        if (x.k === "removal" || x.k === "strip") return false;
+        var a = qLine(x.k, "standard", key), b = qLine(x.k, "ceramic", key);
+        return a.kind !== "quote" || b.kind !== "quote";
+      });
     }
 
     // ----- what to ask next
@@ -997,14 +1021,15 @@
         if (wantWs) items.push("ws");
         items.forEach(function (k) {
           var a = qLine(k, "standard", key), b = qLine(k, "ceramic", key);
-          parts.push(QF.parts[k] + ": " + qLineText(a) + (b.kind !== "quote" ? (lang === "es" ? ". Cerámica: " : ". Ceramic: ") + qLineText(b) : ""));
+          parts.push(QF.parts[k] + ": " + qLineText(a));
+          if (b.kind !== "quote" && b.kind !== "note") parts.push(S.fact.ceramic + " " + (lang === "es" ? "Cerámica: " : "Ceramic: ") + qLineText(b));
         });
         return parts;
       }
       var save = B.scope; B.scope = ["full"];
       var t = autoPriceText();
       B.scope = save;
-      if (t) { parts.push(t); var cp = ceramicPriceText(B.cerKey || "all"); if (cp) parts.push(cp); }
+      if (t) { parts.push(t); var cp = ceramicPriceText(B.cerKey || "all"); if (cp) parts.push(S.fact.ceramic + " " + cp); }
       return parts;
     }
     function qSeed(raw) {
@@ -1233,7 +1258,7 @@
         absorb(p);
         B.wsAsked = true;
         if (B.luxury) {
-          // Sean 4:29 PM: windshield on an exotic/luxury vehicle = exact price on a free quote, not $150.
+          // Exotic windshield: exact price on a written quote. No dollar amount.
           B.div = "auto";
           var lw = (ackAuto() + " " + (lang === "es" ? "En vehículos exóticos y de lujo, el parabrisas tiene un precio más alto; Sean te da el precio exacto en una cotización gratis."
                                                    : "On exotic and luxury vehicles, the windshield is priced higher; Sean gives you the exact price on a free quote.")).replace(/\s+/g, " ").trim();
@@ -1260,8 +1285,8 @@
       var tr2 = topicReply(p);
       if (tr2) { if (p.slots && !p.q) absorb(p); return tr2; }
 
-      // 5. Law questions keep the approved Florida text.
-      if (p.law && (p.q || RX.law.test(p.t))) return sideQuestion(text, original);
+      // 5. Shade and rule questions get a shade answer. Price questions keep the retail card. No tint rules are stated.
+      if (p.law && !p.priceQ && (p.q || RX.law.test(p.t))) return sideQuestion(text, original);
 
       // 5b. "How much for it?" after we know the job: answer in context instead of starting over.
       if (p.priceQ && !p.slots && (B.div === "auto" || B.div === "mar") && !ctx.lead) { B.answers++; return B.div === "auto" ? routeAuto(p) : routeMarine(p); }
@@ -1297,7 +1322,7 @@
     var RM_HOME_RE = /\b(home|house|business|office|store|storefront|commercial|residential|building|casa|negocio|oficina|local|hogar|comercial|residencial|edificio)\b/;
     function rmMenu() { return out([QF.rmWhere], QF.rmWhereChips.slice()); }
     function rmVehicleYmm(pre) { B.rm = "veh"; B.div = "auto"; ctx.svc = "auto"; B.pend = "vehicle"; return out((pre || []).concat([S.ask.ymm]), []); }
-    function rmHome(pre) { B.rm = null; B.div = B.div === "com" ? "com" : "res"; return leadOffer((pre || []).concat([QF.rmQuote])); }
+    function rmHome(pre) { B.rm = null; B.div = B.div === "com" ? "com" : "res"; return leadOffer((pre || []).concat([QF.rmHomeQuote || QF.rmQuote])); }
     function rmStart() {
       B.rm = "where"; B.pend = null;
       if (B.scope.indexOf("removal") < 0) B.scope.push("removal");

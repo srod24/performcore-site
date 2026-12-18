@@ -92,6 +92,7 @@
   function render(s) {
     return esc(s)
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+/g, '<a href="$&" target="_blank" rel="noopener noreferrer">$&</a>')
       .replace(/\(239\) 296-9853/g, '<a href="tel:+12392969853">(239) 296-9853</a>')
       .replace(/hello@performcoregroup\.com/g, '<a href="mailto:hello@performcoregroup.com">hello@performcoregroup.com</a>')
       .replace(/free quote form/g, '<a href="#quote">free quote form</a>')

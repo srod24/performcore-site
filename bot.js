@@ -1,8 +1,6 @@
 /* PerformCore helper: rule-based retrieval bot over a small knowledge base.
-   Every fact below comes from performcoregroup.com (live site, checked 2026-12-03)
-   or from Florida Statutes 316.2952-316.2955 (window tint law).
-   The only dollar prices it may quote are full windshield tint. Every other price
-   is a quote from the team. Windshield answers never cite Florida tint rules.
+   Auto prices come from chat-kb.js (Option 1 retail, plus tax at checkout).
+   Windshield and visor-strip answers never cite tint rules.
    Works in the browser and in Node (for tests). No network calls. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(require("./chat-kb.js"), require("./chat-brain.js"));
@@ -67,38 +65,11 @@
     return "We serve **Collier and Lee counties**, based in Naples, FL. Tell me your town and I'll tell you if we cover it.";
   }
 
-  // Florida tint law (FS 316.2952-2955). General info only.
-  var LAW_BASE =
-    "Front side windows have to let at least 28% of the light through. The back and rear are 15% on cars, and 6% on SUVs, trucks and vans.";
-
-  function lawAnswer(t, raw) {
-    var nums = [];
-    var m, re = /(\d{1,2})\s*(%|percent|pct)/g;
-    while ((m = re.exec(t))) nums.push(parseInt(m[1], 10));
-    if (!nums.length) { var m2 = t.match(/\b(5|8|10|15|20|25|28|30|35|40|50|70)\b(?!\d)/); if (m2 && /(tint|shade|dark|legal|limo|film|%)/.test(t)) nums.push(parseInt(m2[1], 10)); }
-    if (/(ticket|pulled over|police|cop|fine|inspection|sticker|label|certif)/.test(t) && !nums.length)
-      return "Too-dark tint is a non-moving traffic infraction, basically a ticket. What are you driving?";
-    if (/(reflect|mirror|chrome|metal)/.test(t) && !nums.length)
-      return "Florida caps reflectivity at 25% on the front sides and 35% on the back. Really mirror-looking film is out.";
-    if (/(medical|exempt)/.test(t))
-      return "Florida does have a medical exemption, but it goes through the state, not through us. Otherwise it's 28% on the front sides, 15% on the back of a car, and 6% on an SUV, truck or van.";
-    if (nums.length) {
-      var n = nums[0];
-      var lines = [];
-      var rear = /(truck|suv|van|pickup|minivan|jeep|crossover|tahoe|suburban|explorer|f-?150|highlander)/.test(t) ? "suv" : (/(sedan|coupe|car|tesla|accord|camry|civic|mustang|corvette|camaro)/.test(t) ? "car" : null);
-      if (n >= 28) lines.push("**" + n + "%** meets Florida's minimums on every window of any vehicle (front sides need at least 28%).");
-      else {
-        lines.push("**" + n + "%** is darker than Florida allows for **front side windows** (minimum 28%, with a ±3% tolerance).");
-        if (rear === "suv") lines.push(n >= 6 ? "On an **SUV, truck or van**, " + n + "% is OK on the back sides and rear glass (minimum 6%)." : "It's also below the 6% minimum for the back of an SUV, truck or van.");
-        else if (rear === "car") lines.push(n >= 15 ? "On a **car**, " + n + "% is OK on the back sides and rear glass (minimum 15%)." : "On a car it's also below the 15% minimum for back sides and rear glass.");
-        else lines.push("Behind the driver it's 15% on cars and 6% on SUVs, trucks and vans, so " + n + "% " + (n >= 15 ? "works on the back of any vehicle." : n >= 6 ? "works on the back of an SUV, truck or van, but not a car." : "is too dark even for the back."));
-      }
-      return lines.join(" ");
-    }
-    return LAW_BASE;
+  function lawAnswer() {
+    return "We'll go over shades with you in person. Tell me the vehicle and what you want done, and I'll price it.";
   }
 
-  // Full windshield prices only. These answers never cite Florida tint rules.
+  // Full windshield and visor-strip prices. These answers never cite tint rules.
   var WS_CONFIRM = SH.en.ws.confirm;
   var WS_UNLISTED = SH.en.ws.unlisted;
 
@@ -115,16 +86,23 @@
   }
 
   function windshieldCopy(t, label) {
-    var strip = /\b(strip|eyebrow|visor)\b/.test(t) && !/\b(full|whole|entire)\b/.test(t);
+    var ST = SH.STANDARD || {};
+    var strip = /\b(strip|eyebrow|visor|brow)\b/.test(t) && !/\b(full|whole|entire)\b/.test(t);
     var tier = windshieldTier(t);
     var yours = label ? "your " + label : "";
+    var wReg = "**" + ST.windshield + "**";
+    var wFull = "**" + ST.windshieldFullLow + " to " + ST.windshieldFullHigh + "**";
+    var wHeavy = "**" + ST.windshieldHeavy + "**";
     var price;
-    if (tier === "heavy") price = yours ? "A full windshield on " + yours + " is **$200**." : "A full windshield on a heavy-duty truck (F-250, 2500 and bigger) is **$200**.";
-    else if (tier === "full") price = yours ? "A full windshield on " + yours + " is **$175 to $200**, depending on the truck." : "A full windshield on a full-size truck is **$175 to $200**, depending on the truck.";
-    else if (tier === "regular") price = yours ? "A full windshield on " + yours + " is **$150**." : "A full windshield on a car, SUV, or small or midsize truck is **$150**.";
-    else if (tier === "truck") price = "For trucks, a full windshield is **$150** on a small or midsize truck, **$175 to $200** on a full-size truck (depending on the truck), and **$200** on a heavy-duty truck (F-250, 2500 and bigger).";
-    else price = "A full windshield is **$150** on cars, SUVs, and small or midsize trucks. Full-size trucks are **$175 to $200**, depending on the truck. Heavy-duty trucks (F-250, 2500 and bigger) are **$200**.";
-    if (strip) price += " That's the full windshield. I don't have a separate number for a strip only.";
+    if (strip) {
+      price = "A windshield sun visor strip is a flat **" + ST.strip + "**.";
+      return price + "\n\n" + WS_CONFIRM;
+    }
+    if (tier === "heavy") price = yours ? "A full windshield on " + yours + " is " + wHeavy + "." : "A full windshield on a heavy-duty truck (F-250, 2500 and bigger) is " + wHeavy + ".";
+    else if (tier === "full") price = yours ? "A full windshield on " + yours + " is " + wFull + ", depending on the truck." : "A full windshield on a full-size truck is " + wFull + ", depending on the truck.";
+    else if (tier === "regular") price = yours ? "A full windshield on " + yours + " is " + wReg + "." : "A full windshield on a car, SUV, or small or midsize truck is " + wReg + ".";
+    else if (tier === "truck") price = "For trucks, a full windshield is " + wReg + " on a small or midsize truck, " + wFull + " on a full-size truck (depending on the truck), and " + wHeavy + " on a heavy-duty truck (F-250, 2500 and bigger).";
+    else price = "A full windshield is " + wReg + " on cars, SUVs, and small or midsize trucks. Full-size trucks are " + wFull + ", depending on the truck. Heavy-duty trucks (F-250, 2500 and bigger) are " + wHeavy + ".";
     return price + "\n\n" + WS_CONFIRM;
   }
 
@@ -282,6 +260,10 @@
     function inPersonShade(t) {
       return /\b(not sure|unsure|don'?t know|look at shades|shades there|in person|when i (get there|arrive|come in))\b/.test(t);
     }
+    function removalNote() {
+      var ST = SH.STANDARD || {};
+      return "Old tint has to come off first: " + ST.removalFirst + " for the first hour and " + ST.removalExtra + " for each additional hour, plus tax at checkout.";
+    }
     function nextMissing() {
       if (!ctx.ymm) return { step: "ymm", text: "What's the year, make, and model?" };
       if (ctx.existingTint == null) return { step: "existing", text: "Any tint on it already?" };
@@ -290,7 +272,7 @@
       return null;
     }
     function withNext(parts) {
-      if (ctx.existingTint === "yes" && parts.join(" ").indexOf("come off first") < 0) parts.push("Old tint has to come off first. That'll be on the quote.");
+      if (ctx.existingTint === "yes" && parts.join(" ").indexOf("come off first") < 0) parts.push(removalNote());
       var n = nextMissing();
       if (n) { ctx.ask = n.step; parts.push(n.text); }
       return bubbles(parts, []);
@@ -308,7 +290,7 @@
         ctx.shade = inPersonShade(t) ? "Not sure, look at shades in person" : String(raw).replace(/\s+/g, " ").trim().slice(0, 80);
       }
       var parts = [];
-      if (ctx.ask === "existing" && ctx.existingTint === "yes") parts.push("Old tint has to come off first. That'll be on the quote.");
+      if (ctx.ask === "existing" && ctx.existingTint === "yes") parts.push(removalNote());
       var n = nextMissing();
       if (n) { ctx.ask = n.step; parts.push(n.text); }
       else { ctx.ask = "done"; parts.push("Perfect. Use the free quote form and I'll follow up."); }
@@ -451,13 +433,13 @@
         case "bye": return { text: "Sounds good. Call " + PHONE + " or email " + EMAIL + " anytime, or leave your name and number and we'll reach out.", quick: ["Get my exact quote"] };
         case "whoareyou":
           if (/\b(bot|robot|chatgpt|machine|real person|real human|human)\b/.test(t) || /\bai\b|\ba\.i\.?\b/.test(t) || /\btalking to\b/.test(t) || /\bare you real\b|\byou real\b/.test(t)) {
-            return { text: "I'm PerformCore's virtual assistant. If you want Sean to follow up personally, use the free quote form and he'll take it from there.", quick: ["Get my free quote"] };
+            return { text: "I'm Sean's virtual assistant. If you want Sean to follow up personally, use the free quote form and he'll take it from there.", quick: ["Get my free quote"] };
           }
           return { text: "I'm " + personaName() + ". I handle questions for the PerformCore team.", quick: [] };
         case "contact": touch("contact"); return offerLead(KB.contact.replace(" Or give me your name and number here and the team will reach out.", ""), ["Yes, get my quote"]);
         case "services": touch("services"); return { text: KB.about + "\n\nThree divisions: **Residential** (homes and new construction), **Commercial** (offices, gyms, plazas) and **Automotive** (cars, trucks and SUVs).", quick: ["How much to tint my car?", "Can you do my office or storefront?"] };
         case "price": return priceAnswer();
-        case "law": touch("florida law"); ctx.svc = ctx.svc || "auto"; res = lawAnswer(t, text); return bubbles(ctx.vehicle ? [res + " That's for the " + ctx.vehicle + "."] : [res, "What are you driving?"], []);
+        case "law": touch("shade question"); ctx.svc = ctx.svc || "auto"; res = lawAnswer(); return bubbles([res], []);
         case "heat":
           touch("heat");
           if (ctx.svc === "auto" && SVC.auto.test(t) && !SVC.res.test(t)) return offerLead(KB.heat_auto + "\n\nJobs we do: full vehicle, front doors, windshield strips and old-tint removal.", ["Yes, get my quote"]);
@@ -478,7 +460,11 @@
           return bubbles(SH.en.guarantee.slice(), []);
         case "brands": touch("film brands question"); return defer("our film brand and type list");
         case "hours": touch("hours question"); return offerLead("We're by appointment only. Call " + PHONE + ", email " + EMAIL + ", or leave your number and the team will get back to you.", ["Yes, get my quote"]);
-        case "payment": touch("payment question"); return defer("payment and deposit details");
+        case "payment":
+          touch("payment question");
+          if (ctx.svc === "res" || ctx.svc === "com" || ctx.svc === "mar") return offerLead(SH.en.topic.paymentVisit, ["Yes, get my quote"]);
+          if (ctx.svc === "auto") return offerLead(SH.en.topic.paymentAuto, ["Yes, get my quote"]);
+          return offerLead(SH.en.topic.payment, ["Yes, get my quote"]);
         case "builder": touch("builders"); return offerLead(KB.builder, ["Yes, get my quote"]);
         case "callback": return startLead();
       }
@@ -553,7 +539,7 @@
 
   var SUGGESTED_QUESTIONS = [
     "How much to tint my car?",
-    "What tint is legal in Florida?",
+    "How much is a full windshield?",
     "Will film really cool my house?",
     "Can you do my office or storefront?",
     "Do you come to Cape Coral, and how does it work?"

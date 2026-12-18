@@ -1,7 +1,8 @@
 /* PerformCore helper, Spanish version. Same rules as bot.js: a small rule-based bot,
    no network calls, hand-written Latin American Spanish (informal "tu").
-   The only dollar prices it quotes are full windshield tint. Windshield answers never
-   cite tint rules. Works in the browser and in Node (for tests).
+   Auto prices come from chat-kb.js (Option 1 retail, plus tax at checkout).
+   Windshield and visor-strip answers never cite tint rules.
+   Works in the browser and in Node (for tests).
    Internal labels that go to the team (service, topics, intake details) stay in English. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(require("./chat-kb.js"), require("./chat-brain.js"));
@@ -58,35 +59,11 @@
     return "Atendemos los **condados de Collier y Lee**, con base en Naples, FL. Dime en qué ciudad estás y te digo si llegamos.";
   }
 
-  // Florida tint law. General information, only when someone asks about it directly.
-  var LAW_BASE = "Las ventanas laterales delanteras tienen que dejar pasar al menos el 28% de la luz. Las traseras y el vidrio de atrás son 15% en carros y 6% en SUVs, camionetas y vans.";
-  function lawAnswer(t) {
-    var nums = [];
-    var m, re = /(\d{1,2})\s*(%|por ciento|porciento|pct)/g;
-    while ((m = re.exec(t))) nums.push(parseInt(m[1], 10));
-    if (!nums.length) { var m2 = t.match(/\b(5|8|10|15|20|25|28|30|35|40|50|70)\b(?!\d)/); if (m2 && /(polarizado|tinte|oscuro|legal|limo|pelicula|%)/.test(t)) nums.push(parseInt(m2[1], 10)); }
-    if (/(multa|ticket|policia|patrulla|inspeccion|etiqueta|sticker|certific)/.test(t) && !nums.length)
-      return "Un polarizado demasiado oscuro es una infracción de tránsito sin movimiento, básicamente una multa. ¿Qué manejas?";
-    if (/(reflej|espejo|cromad|metal)/.test(t) && !nums.length)
-      return "Florida limita la reflectividad a 25% en las ventanas laterales delanteras y a 35% en las traseras. La película que parece espejo no se permite.";
-    if (/(medic|exencion|exento)/.test(t))
-      return "Florida tiene una exención médica, pero se tramita con el estado, no con nosotros. Por lo demás, es 28% en las ventanas laterales delanteras, 15% atrás en un carro y 6% en una SUV, camioneta o van.";
-    if (nums.length) {
-      var n = nums[0], lines = [];
-      var rear = /(camioneta|troca|troque|suv|van|pickup|minivan|jeep|crossover|tahoe|suburban|explorer|f-?150|highlander)/.test(t) ? "suv" : (/(sedan|coupe|carro|coche|auto|tesla|accord|camry|civic|mustang|corvette|camaro)/.test(t) ? "car" : null);
-      if (n >= 28) lines.push("**" + n + "%** cumple los mínimos de Florida en todas las ventanas de cualquier vehículo (las ventanas laterales delanteras requieren al menos 28%).");
-      else {
-        lines.push("**" + n + "%** es más oscuro de lo que permite Florida en las **ventanas laterales delanteras** (mínimo 28%, con una tolerancia de ±3%).");
-        if (rear === "suv") lines.push(n >= 6 ? "En una **SUV, camioneta o van**, " + n + "% está bien en las ventanas laterales traseras y el vidrio de atrás (mínimo 6%)." : "También está por debajo del mínimo de 6% para la parte de atrás de una SUV, camioneta o van.");
-        else if (rear === "car") lines.push(n >= 15 ? "En un **carro**, " + n + "% está bien en las ventanas laterales traseras y el vidrio de atrás (mínimo 15%)." : "En un carro también está por debajo del mínimo de 15% para las ventanas traseras y el vidrio de atrás.");
-        else lines.push("Detrás del conductor es 15% en carros y 6% en SUVs, camionetas y vans, así que " + n + "% " + (n >= 15 ? "sirve atrás en cualquier vehículo." : n >= 6 ? "sirve atrás en una SUV, camioneta o van, pero no en un carro." : "es demasiado oscuro incluso para atrás."));
-      }
-      return lines.join(" ");
-    }
-    return LAW_BASE;
+  function lawAnswer() {
+    return "Vemos los tonos contigo en persona. Dime el vehículo y qué quieres hacer, y te doy el precio.";
   }
 
-  // Full windshield prices only. These answers never cite tint rules.
+  // Full windshield and visor-strip prices. These answers never cite tint rules.
   function asksWindshield(t) { return /\b(parabrisas|windshield|windshields|cristal delantero|vidrio delantero|luna delantera|vidrio de adelante)\b/.test(t); }
 
   function windshieldTier(t) {
@@ -100,16 +77,23 @@
   }
 
   function windshieldCopy(t, label) {
-    var strip = /\b(franja|banda|visera|ceja|strip|eyebrow|visor)\b/.test(t) && !/\b(completo|completa|entero|entera|todo|toda|full)\b/.test(t);
+    var ST = SH.STANDARD || {};
+    var strip = /\b(franja|banda|visera|ceja|strip|eyebrow|visor|brow)\b/.test(t) && !/\b(completo|completa|entero|entera|todo|toda|full)\b/.test(t);
     var tier = windshieldTier(t);
     var yours = label ? "tu " + label : "";
+    var wReg = "**" + ST.windshield + "**";
+    var wFull = "**" + ST.windshieldFullLow + " a " + ST.windshieldFullHigh + "**";
+    var wHeavy = "**" + ST.windshieldHeavy + "**";
     var price;
-    if (tier === "heavy") price = yours ? "Un parabrisas completo en " + yours + " cuesta **$200**." : "Un parabrisas completo en una camioneta de trabajo pesado (F-250, 2500 y más grandes) cuesta **$200**.";
-    else if (tier === "full") price = yours ? "Un parabrisas completo en " + yours + " cuesta **$175 a $200**, según la camioneta." : "Un parabrisas completo en una camioneta de tamaño completo cuesta **$175 a $200**, según la camioneta.";
-    else if (tier === "regular") price = yours ? "Un parabrisas completo en " + yours + " cuesta **$150**." : "Un parabrisas completo en un carro, SUV o camioneta pequeña o mediana cuesta **$150**.";
-    else if (tier === "truck") price = "Para camionetas, un parabrisas completo cuesta **$150** en una pequeña o mediana, **$175 a $200** en una de tamaño completo (según la camioneta) y **$200** en una de trabajo pesado (F-250, 2500 y más grandes).";
-    else price = "Un parabrisas completo cuesta **$150** en carros, SUVs y camionetas pequeñas o medianas. Las camionetas de tamaño completo cuestan **$175 a $200**, según la camioneta. Las de trabajo pesado (F-250, 2500 y más grandes) cuestan **$200**.";
-    if (strip) price += " Ese es el precio del parabrisas completo. No tengo un precio aparte para solo la franja.";
+    if (strip) {
+      price = "La franja del parabrisas (visera) cuesta **" + ST.strip + "** fijos.";
+      return price + "\n\n" + WS_CONFIRM;
+    }
+    if (tier === "heavy") price = yours ? "Un parabrisas completo en " + yours + " cuesta " + wHeavy + "." : "Un parabrisas completo en una camioneta de trabajo pesado (F-250, 2500 y más grandes) cuesta " + wHeavy + ".";
+    else if (tier === "full") price = yours ? "Un parabrisas completo en " + yours + " cuesta " + wFull + ", según la camioneta." : "Un parabrisas completo en una camioneta de tamaño completo cuesta " + wFull + ", según la camioneta.";
+    else if (tier === "regular") price = yours ? "Un parabrisas completo en " + yours + " cuesta " + wReg + "." : "Un parabrisas completo en un carro, SUV o camioneta pequeña o mediana cuesta " + wReg + ".";
+    else if (tier === "truck") price = "Para camionetas, un parabrisas completo cuesta " + wReg + " en una pequeña o mediana, " + wFull + " en una de tamaño completo (según la camioneta) y " + wHeavy + " en una de trabajo pesado (F-250, 2500 y más grandes).";
+    else price = "Un parabrisas completo cuesta " + wReg + " en carros, SUVs y camionetas pequeñas o medianas. Las camionetas de tamaño completo cuestan " + wFull + ", según la camioneta. Las de trabajo pesado (F-250, 2500 y más grandes) cuestan " + wHeavy + ".";
     return price + "\n\n" + WS_CONFIRM;
   }
 
@@ -268,7 +252,7 @@
       ctx.ask = "done";
       return null;
     }
-    var OLD_TINT = "Primero hay que quitar el polarizado viejo. Eso va en la cotización.";
+    var OLD_TINT = "Primero hay que quitar el polarizado viejo: " + (SH.STANDARD.removalFirst) + " la primera hora y " + SH.STANDARD.removalExtra + " cada hora adicional, más el impuesto al pagar.";
     function withNext(parts) {
       if (ctx.existingTint === "yes" && parts.join(" ").indexOf("quitar el polarizado viejo") < 0) parts.push(OLD_TINT);
       var n = nextMissing();
@@ -291,7 +275,7 @@
       }
       var parts = [];
       if (ctx.ask === "existing" && ctx.existingTint === "yes") parts.push(OLD_TINT);
-      if (ctx.ask === "existing" && ctx.existingTint === "unsure") parts.push("Sin problema, lo revisamos cuando lo veamos. Si tiene polarizado viejo, hay que quitarlo primero y eso va en la cotización.");
+      if (ctx.ask === "existing" && ctx.existingTint === "unsure") parts.push("Sin problema, lo revisamos cuando lo veamos. Si tiene polarizado viejo, hay que quitarlo primero: " + SH.STANDARD.removalFirst + " la primera hora y " + SH.STANDARD.removalExtra + " cada hora adicional, más el impuesto al pagar.");
       var n = nextMissing();
       if (n) { ctx.ask = n.step; parts.push(n.text); }
       else { ctx.ask = "done"; parts.push("Perfecto. Usa el formulario de cotización gratis y yo te doy seguimiento."); }
@@ -444,13 +428,13 @@
         case "bye": return { text: "Perfecto. Llama al " + PHONE + " o escribe a " + EMAIL + " cuando quieras, o déjanos tu nombre y número y te contactamos.", quick: [CHIP_QUOTE2] };
         case "whoareyou":
           if (/\b(bot|robot|chatgpt|maquina|persona real|humano|humana|real|ia|inteligencia artificial)\b/.test(t)) {
-            return { text: "Soy el asistente virtual de PerformCore. Si quieres que Sean te contacte personalmente, usa el formulario de cotización gratis y él se encarga.", quick: ["Quiero mi cotización gratis"] };
+            return { text: "Soy el asistente virtual de Sean. Si quieres que Sean te contacte personalmente, usa el formulario de cotización gratis y él se encarga.", quick: ["Quiero mi cotización gratis"] };
           }
           return { text: "Soy " + personaName() + ". Atiendo las preguntas del equipo de PerformCore.", quick: [] };
         case "contact": touch("contact"); return offerLead(KB.contact, [CHIP_QUOTE]);
         case "services": touch("services"); return { text: KB.about + "\n\nTres divisiones: **Residencial** (casas y construcción nueva), **Comercial** (oficinas, gimnasios, plazas) y **Automotriz** (carros, camionetas y SUVs).", quick: ["¿Cuánto cuesta polarizar mi carro?", "¿Pueden hacer mi oficina o local?"] };
         case "price": return priceAnswer();
-        case "law": touch("florida law"); ctx.svc = ctx.svc || "auto"; res = lawAnswer(t); return bubbles(ctx.vehicle ? [res + " Eso aplica para el " + ctx.vehicle + "."] : [res, "¿Qué manejas?"], []);
+        case "law": touch("shade question"); ctx.svc = ctx.svc || "auto"; res = lawAnswer(); return bubbles([res], []);
         case "heat":
           touch("heat");
           if (ctx.svc === "auto" && SVC.auto.test(t) && !SVC.res.test(t)) return offerLead(KB.heatAuto + "\n\nTrabajos que hacemos: vehículo completo, puertas delanteras, franjas del parabrisas y remoción de polarizado viejo.", [CHIP_QUOTE]);
@@ -471,7 +455,11 @@
           return bubbles(SH.es.guarantee.slice(), []);
         case "brands": touch("film brands question"); return defer("la lista de marcas y tipos de película");
         case "hours": touch("hours question"); return offerLead("Trabajamos solo con cita. Llama al " + PHONE + ", escribe a " + EMAIL + " o déjame tu número y el equipo te contesta.", [CHIP_QUOTE]);
-        case "payment": touch("payment question"); return defer("los detalles de pagos y depósitos");
+        case "payment":
+          touch("payment question");
+          if (ctx.svc === "res" || ctx.svc === "com" || ctx.svc === "mar") return offerLead(SH.es.topic.paymentVisit, [CHIP_QUOTE]);
+          if (ctx.svc === "auto") return offerLead(SH.es.topic.paymentAuto, [CHIP_QUOTE]);
+          return offerLead(SH.es.topic.payment, [CHIP_QUOTE]);
         case "builder": touch("builders"); return offerLead(KB.builder, [CHIP_QUOTE]);
         case "callback": return startLead();
       }
@@ -517,7 +505,7 @@
 
   var SUGGESTED_QUESTIONS = [
     "¿Cuánto cuesta polarizar mi carro?",
-    "¿Qué polarizado es legal en Florida?",
+    "¿Cuánto cuesta un parabrisas completo?",
     "¿De verdad enfría la película mi casa?",
     "¿Pueden hacer mi oficina o local?",
     "¿Atienden Cape Coral y cómo funciona?"
